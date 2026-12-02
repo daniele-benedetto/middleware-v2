@@ -15,6 +15,10 @@ import {
   QUESTIONNAIRE_OTHER_OPTION_ID,
 } from "@/lib/server/modules/questionnaires/schema/definition";
 import {
+  getQuestionnaireGridRowAnswer,
+  toQuestionnaireGridRowFields,
+} from "@/lib/server/modules/questionnaires/schema/grid";
+import {
   calculateMean,
   calculateMedian,
   calculatePercentage,
@@ -253,6 +257,33 @@ export function aggregateQuestionnaireAnalysisField(
   return null;
 }
 
+function toGridRowRecords(
+  fieldId: string,
+  rowId: string,
+  records: AnalysisResponseRecord[],
+): AnalysisResponseRecord[] {
+  return records.map((record) => {
+    const value = getQuestionnaireGridRowAnswer(getAnswers(record.answers)[fieldId], rowId);
+    return { answers: value === undefined ? {} : { [rowId]: value } };
+  });
+}
+
+export function aggregateQuestionnaireAnalysisFields(
+  field: QuestionnaireField,
+  records: AnalysisResponseRecord[],
+) {
+  if (field.type !== "grid") {
+    const analysis = aggregateQuestionnaireAnalysisField(field, records);
+    return analysis ? [analysis] : [];
+  }
+  return toQuestionnaireGridRowFields(field).map((rowField) =>
+    aggregateChoice(
+      rowField,
+      parseFieldValues(rowField, toGridRowRecords(field.id, rowField.id, records)),
+    ),
+  );
+}
+
 export function toPublicQuestionnaireAnalysis(
   record: AnalysisRecord,
 ): PublicQuestionnaireAnalysisDto | null {
@@ -261,8 +292,7 @@ export function toPublicQuestionnaireAnalysis(
   const fields = definition.steps
     .flatMap((step) => step.fields)
     .filter((field) => field.publicResults)
-    .map((field) => aggregateQuestionnaireAnalysisField(field, record.responses))
-    .filter((field): field is NonNullable<typeof field> => field !== null);
+    .flatMap((field) => aggregateQuestionnaireAnalysisFields(field, record.responses));
 
   if (fields.length === 0) return null;
 

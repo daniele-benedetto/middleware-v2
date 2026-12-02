@@ -21,7 +21,8 @@ function isGroupField(field: QuestionnaireField) {
     field.type === "singleChoice" ||
     field.type === "multipleChoice" ||
     field.type === "scale" ||
-    field.type === "consent"
+    field.type === "consent" ||
+    field.type === "grid"
   );
 }
 

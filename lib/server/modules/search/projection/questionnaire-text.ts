@@ -9,8 +9,10 @@ function fieldTexts(field: QuestionnaireField): Array<string | undefined> {
       ? field.options.map((option) => option.label)
       : [];
   const consentText = field.type === "consent" ? field.consentText : undefined;
+  const gridLabels =
+    field.type === "grid" ? [...field.rows, ...field.columns].map((item) => item.label) : [];
 
-  return [field.label, field.description, consentText, ...optionLabels];
+  return [field.label, field.description, consentText, ...optionLabels, ...gridLabels];
 }
 
 export function questionnaireSearchText(definition: unknown): string {

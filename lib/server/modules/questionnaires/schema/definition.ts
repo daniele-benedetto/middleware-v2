@@ -195,6 +195,17 @@ const informationFieldSchema = fieldBaseSchema.extend({
   type: z.literal("information"),
 });
 
+const gridItemSchema = z.object({
+  id: fieldIdSchema,
+  label: copyTextSchema,
+});
+
+const gridFieldSchema = fieldBaseSchema.extend({
+  type: z.literal("grid"),
+  rows: z.array(gridItemSchema),
+  columns: z.array(gridItemSchema),
+});
+
 export const questionnaireFieldSchema = z.discriminatedUnion("type", [
   textFieldSchema,
   numberFieldSchema,
@@ -206,6 +217,7 @@ export const questionnaireFieldSchema = z.discriminatedUnion("type", [
   scaleFieldSchema,
   consentFieldSchema,
   informationFieldSchema,
+  gridFieldSchema,
 ]);
 
 export const questionnaireStepSchema = z.object({
@@ -216,6 +228,36 @@ export const questionnaireStepSchema = z.object({
   endWhen: questionnaireRuleSchema.optional(),
   fields: z.array(questionnaireFieldSchema),
 });
+
+function addGridIssues(
+  field: z.infer<typeof gridFieldSchema>,
+  seenFieldIds: Set<string>,
+  context: z.RefinementCtx,
+  path: PropertyKey[],
+) {
+  field.rows.forEach((row, rowIndex) => {
+    if (seenFieldIds.has(row.id)) {
+      context.addIssue({
+        code: "custom",
+        message: "Grid row ids must be unique among fields and rows",
+        path: [...path, "rows", rowIndex, "id"],
+      });
+    }
+    seenFieldIds.add(row.id);
+  });
+
+  const seenColumnIds = new Set<string>();
+  field.columns.forEach((column, columnIndex) => {
+    if (seenColumnIds.has(column.id)) {
+      context.addIssue({
+        code: "custom",
+        message: "Grid column ids must be unique",
+        path: [...path, "columns", columnIndex, "id"],
+      });
+    }
+    seenColumnIds.add(column.id);
+  });
+}
 
 export const questionnaireDefinitionSchema = z
   .object({
@@ -247,6 +289,11 @@ export const questionnaireDefinitionSchema = z
           });
         }
         seenFieldIds.add(field.id);
+
+        if (field.type === "grid") {
+          addGridIssues(field, seenFieldIds, context, ["steps", stepIndex, "fields", fieldIndex]);
+          return;
+        }
 
         if (field.type !== "singleChoice" && field.type !== "multipleChoice") return;
 
@@ -344,6 +391,29 @@ export function getQuestionnaireOtherMaxLength(field: { otherMaxLength?: number 
   return field.otherMaxLength ?? QUESTIONNAIRE_OTHER_DEFAULT_MAX_LENGTH;
 }
 
+function createGridAnswerSchema(field: QuestionnaireGridField) {
+  const rowIds = field.rows.map((row) => row.id);
+  const columnIds = new Set(field.columns.map((column) => column.id));
+  const schema = z.record(z.string(), z.string()).superRefine((value, context) => {
+    for (const [rowId, columnId] of Object.entries(value)) {
+      if (!rowIds.includes(rowId)) {
+        context.addIssue({ code: "custom", message: "Unknown grid row", path: [rowId] });
+      } else if (!columnIds.has(columnId)) {
+        context.addIssue({ code: "custom", message: "Unknown grid column", path: [rowId] });
+      }
+    }
+    const missingRowIds = rowIds.filter((rowId) => value[rowId] === undefined);
+    if (missingRowIds.length === rowIds.length) {
+      context.addIssue({ code: "custom", message: "At least one row must be answered" });
+    } else if (field.required) {
+      for (const rowId of missingRowIds) {
+        context.addIssue({ code: "custom", message: "Every row must be answered", path: [rowId] });
+      }
+    }
+  });
+  return withOptionalRequirement(schema, field.required);
+}
+
 function createChoiceValueSchema(field: QuestionnaireChoiceField) {
   const optionIds = new Set(field.options.map((option) => option.id));
   const optionSchema = z
@@ -414,6 +484,8 @@ export function createQuestionnaireFieldAnswerSchema(field: QuestionnaireField) 
     case "singleChoice":
     case "multipleChoice":
       return createChoiceAnswerSchema(field);
+    case "grid":
+      return createGridAnswerSchema(field);
     case "information":
       return null;
   }
@@ -484,5 +556,7 @@ export type QuestionnaireChoiceField = Extract<
   QuestionnaireField,
   { type: "singleChoice" | "multipleChoice" }
 >;
+export type QuestionnaireGridField = Extract<QuestionnaireField, { type: "grid" }>;
+export type QuestionnaireGridAnswer = Record<string, string>;
 export type QuestionnaireChoiceAnswerValue = string | QuestionnaireOtherAnswer;
 export type QuestionnaireAnswers = z.infer<ReturnType<typeof createQuestionnaireAnswersSchema>>;

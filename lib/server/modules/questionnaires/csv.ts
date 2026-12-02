@@ -5,6 +5,10 @@ import {
   isQuestionnaireOtherAnswer,
   resolveQuestionnaireLogic,
 } from "@/lib/server/modules/questionnaires/schema/definition";
+import {
+  getQuestionnaireGridRowAnswer,
+  getQuestionnaireGridRowLabel,
+} from "@/lib/server/modules/questionnaires/schema/grid";
 
 type CsvResponse = {
   id: string;
@@ -14,7 +18,14 @@ type CsvResponse = {
   submittedAt: Date;
 };
 
-type CsvColumn = { id: string; label: string; options?: Map<string, string>; otherLabel?: string };
+type CsvColumn = {
+  id: string;
+  fieldId: string;
+  gridRowId?: string;
+  label: string;
+  options?: Map<string, string>;
+  otherLabel?: string;
+};
 
 function escapeSpreadsheetFormula(value: string) {
   return /^[=+\-@]/.test(value) ? `'${value}` : value;
@@ -37,6 +48,11 @@ function formatAnswer(value: unknown, column: CsvColumn) {
   return formatAnswerValue(value, column);
 }
 
+function getColumnAnswer(answers: Record<string, unknown>, column: CsvColumn) {
+  const value = answers[column.fieldId];
+  return column.gridRowId ? getQuestionnaireGridRowAnswer(value, column.gridRowId) : value;
+}
+
 function getColumns(responses: CsvResponse[]) {
   const columns = new Map<string, CsvColumn>();
 
@@ -45,13 +61,29 @@ function getColumns(responses: CsvResponse[]) {
     for (const step of definition.steps) {
       for (const field of step.fields) {
         if (field.type === "information" || columns.has(field.id)) continue;
+        const stepLabel = step.title ?? i18n.cms.forms.resources.questionnaires.stepFallback(1);
+        if (field.type === "grid") {
+          const options = new Map(field.columns.map((column) => [column.id, column.label]));
+          for (const row of field.rows) {
+            if (columns.has(row.id)) continue;
+            columns.set(row.id, {
+              id: row.id,
+              fieldId: field.id,
+              gridRowId: row.id,
+              label: `${stepLabel} · ${getQuestionnaireGridRowLabel(field, row.label)}`,
+              options,
+            });
+          }
+          continue;
+        }
         const isChoice = field.type === "singleChoice" || field.type === "multipleChoice";
         const options = isChoice
           ? new Map(field.options.map((option) => [option.id, option.label]))
           : undefined;
         columns.set(field.id, {
           id: field.id,
-          label: `${step.title ?? i18n.cms.forms.resources.questionnaires.stepFallback(1)} · ${field.label}`,
+          fieldId: field.id,
+          label: `${stepLabel} · ${field.label}`,
           options,
           otherLabel: isChoice ? getQuestionnaireOtherLabel(field) : undefined,
         });
@@ -79,8 +111,8 @@ export function createQuestionnaireResponsesCsv(responses: CsvResponse[]) {
       response.submittedAt.toISOString(),
       response.schemaVersion,
       ...columns.map((column) =>
-        visibleFieldIds.has(column.id)
-          ? formatAnswer(response.answers[column.id], column)
+        visibleFieldIds.has(column.fieldId)
+          ? formatAnswer(getColumnAnswer(response.answers, column), column)
           : notShown,
       ),
     ];

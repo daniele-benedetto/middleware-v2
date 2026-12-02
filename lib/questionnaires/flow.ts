@@ -59,8 +59,10 @@ const estimatedSecondsByFieldType: Record<QuestionnaireField["type"], number> = 
   url: 20,
   text: 20,
   textarea: 60,
+  grid: 6,
 };
 const estimatedSecondsPerChoiceOption = 1.5;
+const estimatedSecondsPerGridRow = 6;
 const maxWeightedChoiceOptions = 12;
 
 const conditionalFieldWeight = 0.5;
@@ -90,7 +92,12 @@ function isEmptyAnswer(
   if (typeof value === "string") return value.trim() === "";
   if (typeof value === "number") return Number.isNaN(value);
   if (Array.isArray(value)) return value.length === 0;
+  if (field.type === "grid") return isEmptyGridAnswer(value);
   return field.type === "consent" && required && value === false;
+}
+
+function isEmptyGridAnswer(value: unknown) {
+  return typeof value !== "object" || value === null || Object.keys(value).length === 0;
 }
 
 function isBlankOtherAnswer(value: unknown) {
@@ -170,6 +177,12 @@ function answerIssueMessage(field: QuestionnaireField, value: unknown, issue: An
     return issue.code === "too_big" && typeof issue.maximum === "number"
       ? validation.maxCharacters(issue.maximum)
       : validation.invalidValue;
+  }
+
+  if (field.type === "grid") {
+    return issue.path?.length === 0 || issue.code !== "custom"
+      ? validation.invalidOption
+      : validation.gridRowsRequired;
   }
 
   const isChoice = field.type === "singleChoice" || field.type === "multipleChoice";
@@ -363,6 +376,19 @@ function formatDateAnswer(field: QuestionnaireField, value: string) {
     : new Intl.DateTimeFormat(i18n.locale, { dateStyle: "short", timeStyle: "short" }).format(date);
 }
 
+function formatGridAnswer(
+  field: Extract<QuestionnaireField, { type: "grid" }>,
+  value: unknown,
+): string | null {
+  const answer = value as Record<string, unknown>;
+  const columns = new Map(field.columns.map((column) => [column.id, column.label]));
+  const lines = field.rows.flatMap((row) => {
+    const column = columns.get(String(answer[row.id]));
+    return column ? [reviewText.gridRow(row.label, column)] : [];
+  });
+  return lines.length > 0 ? lines.join("\n") : null;
+}
+
 export function formatAnswerForReview(field: QuestionnaireField, value: unknown): string | null {
   if (field.type === "information" || !isAnswered(field, value)) return null;
 
@@ -382,6 +408,8 @@ export function formatAnswerForReview(field: QuestionnaireField, value: unknown)
     case "date":
     case "datetime":
       return typeof value === "string" ? formatDateAnswer(field, value) : null;
+    case "grid":
+      return formatGridAnswer(field, value);
     default:
       if (typeof value === "number") {
         return new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 20 }).format(value);
@@ -406,6 +434,7 @@ export function getQuestionnaireReviewSections(
 
 function estimatedFieldSeconds(field: QuestionnaireField) {
   const base = estimatedSecondsByFieldType[field.type];
+  if (field.type === "grid") return base + field.rows.length * estimatedSecondsPerGridRow;
   const seconds =
     field.type === "singleChoice" || field.type === "multipleChoice"
       ? base +

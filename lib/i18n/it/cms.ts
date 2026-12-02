@@ -632,6 +632,13 @@ export const cmsIt = {
           scale: "Scala numerica",
           consent: "Consenso",
           information: "Informazione",
+          grid: "Griglia",
+        },
+        grid: {
+          rows: "Righe",
+          columns: "Colonne",
+          add: { rows: "Aggiungi riga", columns: "Aggiungi colonna" },
+          newItemLabel: { rows: "Voce", columns: "Valore" },
         },
         fieldLabel: "Domanda",
         fieldDescription: "Descrizione di supporto",

@@ -284,6 +284,7 @@ Editorial image semantics:
 - Invariants: a condition is never satisfied while its controlling field is hidden; while it is unanswered only `notAnswered` holds. A choice left without options to pick is hidden. Scale conditions and scale answers must be values the scale offers.
 - `resolveQuestionnaireLogic(definition, answers)` is the single evaluator: visible fields, currently mandatory fields, hidden options, early end. `createQuestionnaireAnswersSchema` validates submissions with it and stores only answers of visible fields.
 - Results: conditional fields carry an `audience` (shown to N of M, with the label-resolved rules) in the CMS summary only, never in the public analysis; the CSV marks cells of fields that were not shown; the CMS summary can be filtered with a rule over any field (`questionnaires.getSummary({ filter })`).
+- `grid` fields (rows × columns, one column per row) store `{ rowId: columnId }`; a required grid needs every row. As a rule source a grid only supports `answered` / `notAnswered`. Row ids are unique across all field ids, so results treat each row as a virtual `singleChoice` field (`schema/grid.ts`): the CMS summary, the public analysis and the CSV show one entry per row, in column order.
 - New operators or rule locations must stay additive: stored definitions and cached public payloads are parsed with the current schema.
 
 ## Decision Boundaries

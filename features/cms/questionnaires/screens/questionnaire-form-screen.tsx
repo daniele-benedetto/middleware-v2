@@ -31,6 +31,7 @@ import {
 } from "@/components/cms/primitives";
 import { QuestionnaireChoiceOtherSettings } from "@/features/cms/questionnaires/components/questionnaire-choice-other-settings";
 import { CmsQuestionnaireFormLoading } from "@/features/cms/questionnaires/components/questionnaire-form-loading";
+import { QuestionnaireGridSettings } from "@/features/cms/questionnaires/components/questionnaire-grid-settings";
 import { QuestionnaireRuleEditor } from "@/features/cms/questionnaires/components/questionnaire-rule-editor";
 import {
   useQuestionnaireById,
@@ -83,6 +84,7 @@ const fieldTypes = [
   "scale",
   "consent",
   "information",
+  "grid",
 ] as const;
 const publicAnalysisFieldTypes = new Set<FieldType>([
   "boolean",
@@ -93,6 +95,7 @@ const publicAnalysisFieldTypes = new Set<FieldType>([
   "multipleChoice",
   "scale",
   "singleChoice",
+  "grid",
 ]);
 const questionnaireHomeVariantOptions = [
   { value: "black", labelKey: "homeVariantBlack" },
@@ -135,6 +138,18 @@ function newField(type: FieldType): QuestionnaireField {
       falseLabel: i18n.cms.forms.resources.questionnaires.booleanFalseLabel,
     };
   if (type === "scale") return { ...base, type, min: 1, max: 5 };
+  if (type === "grid") {
+    const gridText = i18n.cms.forms.resources.questionnaires.grid.newItemLabel;
+    return {
+      ...base,
+      type,
+      rows: [{ id: crypto.randomUUID(), label: gridText.rows }],
+      columns: [
+        { id: crypto.randomUUID(), label: gridText.columns },
+        { id: crypto.randomUUID(), label: gridText.columns },
+      ],
+    };
+  }
   if (type === "consent")
     return {
       ...base,
@@ -1564,6 +1579,10 @@ function FieldTypeSettings({
                   />
                 </Field>
               </div>
+            );
+          case "grid":
+            return (
+              <QuestionnaireGridSettings field={field} disabled={disabled} onChange={onChange} />
             );
           case "singleChoice":
           case "information":

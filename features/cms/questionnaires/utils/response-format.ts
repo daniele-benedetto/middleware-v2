@@ -49,6 +49,24 @@ function formatChoiceValue(value: unknown, field: ChoiceField, labels: ResponseA
   return field.options.find((option) => option.id === value)?.label ?? labels.invalidValue;
 }
 
+type GridField = Extract<QuestionnaireField, { type: "grid" }>;
+
+function formatGridValue(value: unknown, field: GridField, labels: ResponseAnswerLabels) {
+  if (typeof value !== "object" || Array.isArray(value)) return labels.invalidValue;
+  const answer = value as Record<string, unknown>;
+  const columns = new Map(field.columns.map((column) => [column.id, column.label]));
+  return field.rows
+    .map((row) => {
+      const columnId = answer[row.id];
+      const column =
+        columnId === undefined
+          ? labels.answerMissing
+          : (columns.get(String(columnId)) ?? labels.invalidValue);
+      return `${row.label}: ${column}`;
+    })
+    .join("\n");
+}
+
 export function formatResponseAnswer(
   value: unknown,
   field: QuestionnaireField,
@@ -64,6 +82,7 @@ export function formatResponseAnswer(
     return formatChoiceValue(value, field, labels);
   if (field.type === "multipleChoice" && Array.isArray(value))
     return value.map((entry) => formatChoiceValue(entry, field, labels)).join(", ");
+  if (field.type === "grid") return formatGridValue(value, field, labels);
   if (typeof value === "string" || typeof value === "number") return String(value);
   return labels.invalidValue;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { QuestionnaireChoiceInput } from "@/components/public/questionnaires/questionnaire-choice-input";
+import { QuestionnaireGridInput } from "@/components/public/questionnaires/questionnaire-grid-input";
 import {
   choiceMarkerClass,
   choiceOptionClass,
@@ -133,6 +134,20 @@ export function QuestionnaireFieldInput({
   if (field.type === "singleChoice" || field.type === "multipleChoice") {
     return (
       <QuestionnaireChoiceInput
+        field={field}
+        value={value}
+        error={error}
+        inputId={inputId}
+        labelId={labelId}
+        describedBy={describedBy}
+        onChange={onChange}
+      />
+    );
+  }
+
+  if (field.type === "grid") {
+    return (
+      <QuestionnaireGridInput
         field={field}
         value={value}
         error={error}

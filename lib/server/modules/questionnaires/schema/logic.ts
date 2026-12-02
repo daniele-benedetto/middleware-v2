@@ -519,6 +519,8 @@ function hasConditionAnswer(controller: QuestionnaireField, answer: unknown) {
     case "singleChoice":
     case "multipleChoice":
       return getSelectedOptionIds(answer).length > 0;
+    case "grid":
+      return isPlainObject(answer) && Object.keys(answer).length > 0;
     case "information":
       return false;
     default:

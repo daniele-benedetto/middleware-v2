@@ -8,6 +8,10 @@ import {
   isQuestionnaireOtherAnswer,
   matchesQuestionnaireRule,
 } from "@/lib/server/modules/questionnaires/schema/definition";
+import {
+  getQuestionnaireGridRowAnswer,
+  toQuestionnaireGridRowFields,
+} from "@/lib/server/modules/questionnaires/schema/grid";
 import { aggregateQuestionnaireAnalysisField } from "@/lib/server/modules/questionnaires/service/analysis";
 import { createQuestionnaireFieldAudiences } from "@/lib/server/modules/questionnaires/service/audience";
 
@@ -168,32 +172,49 @@ function summarizeFieldResult(
   };
 }
 
+function toSummarizedFields(
+  field: QuestionnaireField,
+  responses: SummaryResponseRecord[],
+): Array<{ field: QuestionnaireField; responses: SummaryResponseRecord[] }> {
+  if (field.type !== "grid") return [{ field, responses }];
+  return toQuestionnaireGridRowFields(field).map((rowField) => ({
+    field: rowField,
+    responses: responses.map((response) => {
+      const value = getQuestionnaireGridRowAnswer(getAnswer(response, field.id), rowField.id);
+      return { ...response, answers: value === undefined ? {} : { [rowField.id]: value } };
+    }),
+  }));
+}
+
 export function summarizeQuestionnaireFields(
   definition: QuestionnaireDefinition,
   responses: SummaryResponseRecord[],
 ): QuestionnaireSummaryFieldDto[] {
   const audiences = createQuestionnaireFieldAudiences(definition, responses);
   return definition.steps.flatMap((step, stepIndex) =>
-    step.fields.flatMap((field) => {
-      if (field.type === "information") return [];
-      const result = summarizeFieldResult(field, responses);
-      if (!result) return [];
-      const audience = audiences.get(field.id);
-      return [
-        {
-          id: field.id,
-          type: field.type,
-          label: field.label,
-          description: field.description ?? null,
-          required: field.required,
-          publicResults: field.publicResults,
-          stepId: step.id,
-          stepIndex,
-          stepTitle: step.title ?? null,
-          ...(audience ? { audience } : {}),
-          ...result,
-        },
-      ];
+    step.fields.flatMap((sourceField) => {
+      if (sourceField.type === "information") return [];
+      const audience = audiences.get(sourceField.id);
+      return toSummarizedFields(sourceField, responses).flatMap(({ field, responses }) => {
+        if (field.type === "information" || field.type === "grid") return [];
+        const result = summarizeFieldResult(field, responses);
+        if (!result) return [];
+        return [
+          {
+            id: field.id,
+            type: field.type,
+            label: field.label,
+            description: field.description ?? null,
+            required: field.required,
+            publicResults: field.publicResults,
+            stepId: step.id,
+            stepIndex,
+            stepTitle: step.title ?? null,
+            ...(audience ? { audience } : {}),
+            ...result,
+          },
+        ];
+      });
     }),
   );
 }
