@@ -193,7 +193,7 @@ function aggregateNumber(
   field: Extract<QuestionnaireField, { type: "scale" | "integer" | "decimal" }>,
   parsed: ParsedFieldValues,
 ) {
-  const answers = parsed.values as number[];
+  const answers = parsed.values.filter((value): value is number => typeof value === "number");
   const distribution = createNumericDistribution(field, answers);
   const quartiles = calculateQuartiles(answers);
 
@@ -210,7 +210,20 @@ function aggregateNumber(
     median: calculateMedian(answers),
     ...quartiles,
     ...distribution,
+    ...(field.type !== "scale" && field.alternatives?.length
+      ? { alternatives: countNumberAlternatives(field.alternatives, parsed.values) }
+      : {}),
   };
+}
+
+function countNumberAlternatives(
+  alternatives: Array<{ id: string; label: string }>,
+  values: unknown[],
+) {
+  return alternatives.map((alternative) => {
+    const count = values.filter((value) => value === alternative.id).length;
+    return { ...alternative, count, percentage: calculatePercentage(count, values.length) };
+  });
 }
 
 function aggregateDate(

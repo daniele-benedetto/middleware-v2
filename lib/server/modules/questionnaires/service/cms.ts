@@ -15,6 +15,7 @@ import {
   questionnaireDefinitionSchema,
   questionnaireHomeVariantSchema,
 } from "@/lib/server/modules/questionnaires/schema";
+import { toQuestionnaireStructure } from "@/lib/server/modules/questionnaires/schema/structure";
 import {
   createResponsesTimeline,
   filterResponsesByRule,
@@ -114,9 +115,10 @@ export const cmsQuestionnairesService = {
     if (input.definition && current.firstResponseAt) {
       const previous = questionnaireDefinitionSchema.parse(current.definition);
       const next = questionnaireDefinitionSchema.parse(input.definition);
-      const { copy: _previousCopy, ...previousStructure } = previous;
-      const { copy: _nextCopy, ...nextStructure } = next;
-      if (JSON.stringify(previousStructure) !== JSON.stringify(nextStructure))
+      if (
+        JSON.stringify(toQuestionnaireStructure(previous)) !==
+        JSON.stringify(toQuestionnaireStructure(next))
+      )
         throw new ApiError(
           409,
           "CONFLICT",

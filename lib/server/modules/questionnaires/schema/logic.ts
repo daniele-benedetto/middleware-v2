@@ -510,6 +510,14 @@ function getSelectedOptionIds(answer: unknown): string[] {
   });
 }
 
+export function isNumberAlternativeAnswer(field: QuestionnaireField, answer: unknown) {
+  return (
+    (field.type === "integer" || field.type === "decimal") &&
+    typeof answer === "string" &&
+    (field.alternatives ?? []).some((alternative) => alternative.id === answer)
+  );
+}
+
 function hasConditionAnswer(controller: QuestionnaireField, answer: unknown) {
   switch (controller.type) {
     case "consent":
@@ -524,6 +532,7 @@ function hasConditionAnswer(controller: QuestionnaireField, answer: unknown) {
     case "information":
       return false;
     default:
+      if (isNumberAlternativeAnswer(controller, answer)) return true;
       if (isNumberField(controller) || isDateField(controller)) {
         return toComparable(controller, answer) !== null;
       }

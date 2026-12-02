@@ -77,8 +77,13 @@ function getColumns(responses: CsvResponse[]) {
           continue;
         }
         const isChoice = field.type === "singleChoice" || field.type === "multipleChoice";
-        const options = isChoice
-          ? new Map(field.options.map((option) => [option.id, option.label]))
+        const labelledItems = isChoice
+          ? field.options
+          : field.type === "integer" || field.type === "decimal"
+            ? field.alternatives
+            : undefined;
+        const options = labelledItems
+          ? new Map(labelledItems.map((item) => [item.id, item.label]))
           : undefined;
         columns.set(field.id, {
           id: field.id,

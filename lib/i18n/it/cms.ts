@@ -634,6 +634,12 @@ export const cmsIt = {
           information: "Informazione",
           grid: "Griglia",
         },
+        exclusiveOption: "Esclude le altre",
+        alternatives: {
+          label: "Risposte non numeriche",
+          add: "Aggiungi risposta",
+          newItemLabel: "Non lo so",
+        },
         grid: {
           rows: "Righe",
           columns: "Colonne",
@@ -720,7 +726,8 @@ export const cmsIt = {
         moveDown: "Sposta giu",
         duplicate: "Duplica",
         remove: "Rimuovi",
-        locked: "La struttura e bloccata dopo la prima risposta.",
+        locked:
+          "La struttura è bloccata dopo la prima risposta. Puoi ancora modificare i testi e scegliere quali risultati pubblicare.",
         firstResponseAt: "Prima risposta ricevuta",
         status: "Stato",
         statusDraft: "Bozza",

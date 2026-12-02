@@ -454,6 +454,7 @@ export const publicIt = {
     hour: "Ora",
     tableCaption: (label: string) => `Tabella dei risultati: ${label}`,
     hourTableCaption: (label: string) => `Tabella dei risultati per fascia oraria: ${label}`,
+    alternativesTableCaption: (label: string) => `Risposte non numeriche: ${label}`,
   },
   schema: {
     learningResourceType: "Lezione",

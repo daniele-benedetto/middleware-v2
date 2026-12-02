@@ -410,6 +410,14 @@ export function formatAnswerForReview(field: QuestionnaireField, value: unknown)
       return typeof value === "string" ? formatDateAnswer(field, value) : null;
     case "grid":
       return formatGridAnswer(field, value);
+    case "integer":
+    case "decimal": {
+      const alternative = field.alternatives?.find((candidate) => candidate.id === value);
+      if (alternative) return alternative.label;
+      return typeof value === "number"
+        ? new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 20 }).format(value)
+        : null;
+    }
     default:
       if (typeof value === "number") {
         return new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 20 }).format(value);

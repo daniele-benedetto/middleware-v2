@@ -276,7 +276,7 @@ Editorial image semantics:
 
 ## Questionnaire Conditional Logic
 
-- A questionnaire is a versioned JSON `definition` (steps → fields) stored on `Questionnaire`; every response keeps the `definitionSnapshot` it was answered with. The structure is locked after the first response.
+- A questionnaire is a versioned JSON `definition` (steps → fields) stored on `Questionnaire`; every response keeps the `definitionSnapshot` it was answered with. The structure is locked after the first response; only `publicResults` and `resultsOrder` stay editable (`schema/structure.ts` defines what counts as structure).
 - All conditional behaviour is one rule shape, defined and evaluated in `lib/server/modules/questionnaires/schema/logic.ts` (pure, shared by server validation, the public fill-in flow and the CMS editor). `schema/definition.ts` re-exports it.
 - A rule is a single condition (`{ fieldId, operator, value? }`, the original shape, still valid) or a group `{ match: "all" | "any", conditions }` (E / O, no nesting).
 - Where a rule can live: `field.visibleWhen` (show), `field.requiredWhen` (mandatory on top of `required`), `option.visibleWhen` (offer a choice option), `step.visibleWhen` (show the whole step), `step.endWhen` (skip every later step and go to the review).
@@ -285,6 +285,8 @@ Editorial image semantics:
 - `resolveQuestionnaireLogic(definition, answers)` is the single evaluator: visible fields, currently mandatory fields, hidden options, early end. `createQuestionnaireAnswersSchema` validates submissions with it and stores only answers of visible fields.
 - Results: conditional fields carry an `audience` (shown to N of M, with the label-resolved rules) in the CMS summary only, never in the public analysis; the CSV marks cells of fields that were not shown; the CMS summary can be filtered with a rule over any field (`questionnaires.getSummary({ filter })`).
 - `grid` fields (rows × columns, one column per row) store `{ rowId: columnId }`; a required grid needs every row. As a rule source a grid only supports `answered` / `notAnswered`. Row ids are unique across all field ids, so results treat each row as a virtual `singleChoice` field (`schema/grid.ts`): the CMS summary, the public analysis and the CSV show one entry per row, in column order.
+- A `multipleChoice` option can be `exclusive`: selecting it clears the other options (and Altro) in the UI, and the answer schema rejects any combination that includes it.
+- `integer` / `decimal` fields can declare `alternatives` (non-numeric answers such as "Non lo so"). The answer is either a number or an alternative id; `0` stays a valid number. Alternatives count as `answered` but never satisfy numeric conditions, are excluded from numeric statistics and are reported as a separate distribution in the analysis, CSV, review and CMS.
 - New operators or rule locations must stay additive: stored definitions and cached public payloads are parsed with the current schema.
 
 ## Decision Boundaries

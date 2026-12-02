@@ -23,6 +23,7 @@ type TableSection = {
   caption: string;
   rowHeader: string;
   rows: TableRow[];
+  countRows?: boolean;
 };
 
 const strings = i18n.public.questionnaireAnalysis;
@@ -111,16 +112,30 @@ function buildSections(field: AnalysisTableField): TableSection[] {
   }
 
   if (field.kind === "number") {
+    const distribution: TableSection = {
+      key: "distribution",
+      caption,
+      rowHeader: field.discrete ? strings.value : strings.interval,
+      rows: field.distribution.map((bucket) => ({
+        key: `${bucket.minimum}-${bucket.maximum}`,
+        label: formatAnalysisRange(bucket.minimum, bucket.maximum),
+        count: readCount(bucket),
+        percentage: bucket.percentage,
+      })),
+    };
+    if (!field.alternatives?.length) return [distribution];
     return [
+      { ...distribution, countRows: true },
       {
-        key: "distribution",
-        caption,
-        rowHeader: field.discrete ? strings.value : strings.interval,
-        rows: field.distribution.map((bucket) => ({
-          key: `${bucket.minimum}-${bucket.maximum}`,
-          label: formatAnalysisRange(bucket.minimum, bucket.maximum),
-          count: readCount(bucket),
-          percentage: bucket.percentage,
+        countRows: true,
+        key: "alternatives",
+        caption: strings.alternativesTableCaption(field.label),
+        rowHeader: strings.answer,
+        rows: field.alternatives.map((alternative) => ({
+          key: alternative.id,
+          label: alternative.label,
+          count: readCount(alternative),
+          percentage: alternative.percentage,
         })),
       },
     ];
@@ -220,6 +235,12 @@ function DataTable({ section, responseCount }: { section: TableSection; response
   );
 }
 
+function readSectionResponseCount(field: AnalysisTableField, section: TableSection) {
+  const responseCount = readResponseCount(field);
+  if (responseCount === undefined || !section.countRows) return responseCount;
+  return section.rows.reduce((total, row) => total + (row.count ?? 0), 0);
+}
+
 function EmptyAnalysis() {
   return (
     <div className="py-4">
@@ -245,7 +266,11 @@ export function AnalysisTable({
       )}
     >
       {buildSections(field).map((section) => (
-        <DataTable key={section.key} section={section} responseCount={readResponseCount(field)} />
+        <DataTable
+          key={section.key}
+          section={section}
+          responseCount={readSectionResponseCount(field, section)}
+        />
       ))}
     </div>
   );

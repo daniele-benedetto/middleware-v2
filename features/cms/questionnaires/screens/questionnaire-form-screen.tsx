@@ -32,6 +32,7 @@ import {
 import { QuestionnaireChoiceOtherSettings } from "@/features/cms/questionnaires/components/questionnaire-choice-other-settings";
 import { CmsQuestionnaireFormLoading } from "@/features/cms/questionnaires/components/questionnaire-form-loading";
 import { QuestionnaireGridSettings } from "@/features/cms/questionnaires/components/questionnaire-grid-settings";
+import { QuestionnaireItemListEditor } from "@/features/cms/questionnaires/components/questionnaire-item-list-editor";
 import { QuestionnaireRuleEditor } from "@/features/cms/questionnaires/components/questionnaire-rule-editor";
 import {
   useQuestionnaireById,
@@ -1230,7 +1231,6 @@ function FieldEditor({
               <CmsCheckbox
                 label={text.publicResults}
                 checked={field.publicResults}
-                disabled={disabled}
                 onChange={(value) => change("publicResults", value)}
               />
             ) : null}
@@ -1238,7 +1238,6 @@ function FieldEditor({
               <CmsCheckbox
                 label={text.resultsOrderDefinition}
                 checked={field.resultsOrder === "definition"}
-                disabled={disabled}
                 onChange={(value) =>
                   onChange({ ...field, resultsOrder: value ? "definition" : undefined })
                 }
@@ -1263,6 +1262,23 @@ function FieldEditor({
                         })
                       }
                     />
+                    {field.type === "multipleChoice" ? (
+                      <CmsCheckbox
+                        label={text.exclusiveOption}
+                        checked={option.exclusive === true}
+                        disabled={disabled}
+                        onChange={(exclusive) =>
+                          onChange({
+                            ...field,
+                            options: field.options.map((item, idx) =>
+                              idx === index
+                                ? { ...item, exclusive: exclusive ? true : undefined }
+                                : item,
+                            ),
+                          })
+                        }
+                      />
+                    ) : null}
                     <Button
                       label={text.remove}
                       disabled={disabled}
@@ -1425,6 +1441,22 @@ function FieldTypeSettings({
                 <NumberInput label={text.minimum} value={field.min} onChange={number("min")} />
                 <NumberInput label={text.maximum} value={field.max} onChange={number("max")} />
                 <NumberInput label={text.stepValue} value={field.step} onChange={number("step")} />
+                <div className="md:col-span-3">
+                  <QuestionnaireItemListEditor
+                    id={`${field.id}-alternatives`}
+                    label={text.alternatives.label}
+                    addLabel={text.alternatives.add}
+                    newItemLabel={text.alternatives.newItemLabel}
+                    items={field.alternatives ?? []}
+                    disabled={disabled}
+                    onChange={(alternatives) =>
+                      onChange({
+                        ...field,
+                        alternatives: alternatives.length > 0 ? alternatives : undefined,
+                      })
+                    }
+                  />
+                </div>
               </div>
             );
           case "date":

@@ -97,16 +97,23 @@ export function QuestionnaireChoiceInput({
   const otherLabel = getQuestionnaireOtherLabel(field);
   const checkboxInvalid = multiple && error?.target === "field" ? true : undefined;
 
+  const exclusiveIds = new Set(
+    field.options.filter((option) => option.exclusive).map((option) => option.id),
+  );
+  const withoutExclusive = (entries: unknown[]) =>
+    entries.filter((entry) => typeof entry !== "string" || !exclusiveIds.has(entry));
+
   const toggleOption = (optionId: string, checked: boolean) => {
     if (!multiple) onChange(optionId);
-    else if (checked) onChange([...selectedEntries, optionId]);
+    else if (checked && exclusiveIds.has(optionId)) onChange([optionId]);
+    else if (checked) onChange([...withoutExclusive(selectedEntries), optionId]);
     else onChange(selectedEntries.filter((entry) => entry !== optionId));
   };
 
   const toggleOther = (checked: boolean) => {
     focusOtherOnMount.current = checked;
     if (!multiple) onChange({ other: "" });
-    else if (checked) onChange([...selectedEntries, { other: "" }]);
+    else if (checked) onChange([...withoutExclusive(selectedEntries), { other: "" }]);
     else onChange(selectedEntries.filter((entry) => !isQuestionnaireOtherAnswer(entry)));
   };
 

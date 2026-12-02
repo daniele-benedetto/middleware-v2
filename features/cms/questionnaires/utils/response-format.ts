@@ -83,6 +83,12 @@ export function formatResponseAnswer(
   if (field.type === "multipleChoice" && Array.isArray(value))
     return value.map((entry) => formatChoiceValue(entry, field, labels)).join(", ");
   if (field.type === "grid") return formatGridValue(value, field, labels);
+  if ((field.type === "integer" || field.type === "decimal") && typeof value === "string") {
+    return (
+      field.alternatives?.find((alternative) => alternative.id === value)?.label ??
+      labels.invalidValue
+    );
+  }
   if (typeof value === "string" || typeof value === "number") return String(value);
   return labels.invalidValue;
 }

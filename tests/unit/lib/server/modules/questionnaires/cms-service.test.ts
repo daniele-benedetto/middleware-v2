@@ -111,6 +111,43 @@ describe("cms questionnaires service", () => {
       }),
     ).resolves.toMatchObject({ id });
   });
+  it("allows choosing public results after the first response", async () => {
+    const current = record("CLOSED", new Date());
+    const next = {
+      ...definition,
+      steps: [
+        {
+          ...definition.steps[0],
+          fields: [{ ...definition.steps[0].fields[0], publicResults: true }],
+        },
+      ],
+    };
+    repositoryMock.cmsQuestionnairesRepository.getById.mockResolvedValue(current);
+    repositoryMock.cmsQuestionnairesRepository.update.mockResolvedValue({
+      ...current,
+      definition: next,
+    });
+    await expect(cmsQuestionnairesService.update(id, { definition: next })).resolves.toMatchObject({
+      id,
+    });
+  });
+  it("rejects label changes after the first response", async () => {
+    repositoryMock.cmsQuestionnairesRepository.getById.mockResolvedValue(
+      record("PUBLISHED", new Date()),
+    );
+    const next = {
+      ...definition,
+      steps: [
+        {
+          ...definition.steps[0],
+          fields: [{ ...definition.steps[0].fields[0], label: "Altra domanda" }],
+        },
+      ],
+    };
+    await expect(cmsQuestionnairesService.update(id, { definition: next })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+  });
   it("rejects structural updates after the first response", async () => {
     repositoryMock.cmsQuestionnairesRepository.getById.mockResolvedValue(
       record("PUBLISHED", new Date()),

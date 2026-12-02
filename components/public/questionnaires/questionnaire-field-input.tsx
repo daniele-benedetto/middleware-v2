@@ -222,14 +222,21 @@ export function QuestionnaireFieldInput({
               : field.type === "url"
                 ? "url"
                 : "text";
+  const alternatives =
+    field.type === "integer" || field.type === "decimal" ? (field.alternatives ?? []) : [];
+  const selectedAlternative = alternatives.find((alternative) => alternative.id === value);
   const inputValue =
-    field.type === "datetime" && typeof value === "string" ? toDateTimeLocalValue(value) : value;
+    field.type === "datetime" && typeof value === "string"
+      ? toDateTimeLocalValue(value)
+      : selectedAlternative
+        ? ""
+        : value;
   const dateConstraint = (constraint: string | number | undefined) =>
     field.type === "datetime" && typeof constraint === "string"
       ? toDateTimeLocalValue(constraint)
       : constraint;
 
-  return (
+  const input = (
     <input
       id={inputId}
       className={inputClass}
@@ -263,5 +270,30 @@ export function QuestionnaireFieldInput({
         )
       }
     />
+  );
+
+  if (alternatives.length === 0) return input;
+
+  return (
+    <div className="grid gap-3">
+      {input}
+      <div role="group" aria-labelledby={labelId} className="grid gap-2">
+        {alternatives.map((alternative) => {
+          const selected = selectedAlternative?.id === alternative.id;
+          return (
+            <label key={alternative.id} className={choiceOptionClass(selected)}>
+              <input
+                id={`${inputId}-${alternative.id}`}
+                type="checkbox"
+                className={choiceMarkerClass}
+                checked={selected}
+                onChange={(event) => onChange(event.target.checked ? alternative.id : undefined)}
+              />
+              <span>{alternative.label}</span>
+            </label>
+          );
+        })}
+      </div>
+    </div>
   );
 }

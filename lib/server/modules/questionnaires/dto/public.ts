@@ -153,6 +153,11 @@ const publicNumericBucketSchema = z.object({
   maximum: z.number(),
   percentage: percentageSchema,
 });
+const publicNumberAlternativeSchema = z.object({
+  id: z.string().uuid(),
+  label: z.string(),
+  percentage: percentageSchema,
+});
 const publicAnalysisNumberFieldSchema = publicAnalysisFieldBaseSchema.extend({
   kind: z.literal("number"),
   numericType: z.enum(["scale", "integer", "decimal"]),
@@ -160,6 +165,7 @@ const publicAnalysisNumberFieldSchema = publicAnalysisFieldBaseSchema.extend({
   median: z.number().nullable(),
   distribution: z.array(publicNumericBucketSchema),
   discrete: z.boolean(),
+  alternatives: z.array(publicNumberAlternativeSchema).optional(),
 });
 const analysisNumberFieldSchema = publicAnalysisNumberFieldSchema
   .extend(analysisFieldCountsSchema.shape)
@@ -171,6 +177,7 @@ const analysisNumberFieldSchema = publicAnalysisNumberFieldSchema
     q3: z.number().nullable(),
     iqr: z.number().nullable(),
     distribution: z.array(publicNumericBucketSchema.extend({ count: countSchema })),
+    alternatives: z.array(publicNumberAlternativeSchema.extend({ count: countSchema })).optional(),
   });
 
 const publicDateBucketSchema = z.object({

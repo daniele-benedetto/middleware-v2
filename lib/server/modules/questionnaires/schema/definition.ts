@@ -56,7 +56,13 @@ const fieldBaseSchema = z.object({
 const choiceOptionSchema = z.object({
   id: fieldIdSchema,
   label: copyTextSchema,
+  exclusive: z.boolean().optional(),
   visibleWhen: questionnaireRuleSchema.optional(),
+});
+
+const numberAlternativeSchema = z.object({
+  id: fieldIdSchema,
+  label: copyTextSchema,
 });
 
 const textFieldSchema = fieldBaseSchema.extend({
@@ -73,6 +79,7 @@ const numberFieldSchema = fieldBaseSchema
     min: z.number().finite().optional(),
     max: z.number().finite().optional(),
     step: z.number().finite().positive().optional(),
+    alternatives: z.array(numberAlternativeSchema).optional(),
   })
   .refine((field) => field.min === undefined || field.max === undefined || field.min <= field.max, {
     message: "min must be less than or equal to max",
@@ -259,6 +266,27 @@ function addGridIssues(
   });
 }
 
+function addAlternativeIssues(
+  alternatives: Array<z.infer<typeof numberAlternativeSchema>>,
+  context: z.RefinementCtx,
+  path: PropertyKey[],
+) {
+  const seenAlternativeIds = new Set<string>();
+  alternatives.forEach((alternative, alternativeIndex) => {
+    if (
+      seenAlternativeIds.has(alternative.id) ||
+      alternative.id === QUESTIONNAIRE_OTHER_OPTION_ID
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "Alternative ids must be unique and not reserved",
+        path: [...path, "alternatives", alternativeIndex, "id"],
+      });
+    }
+    seenAlternativeIds.add(alternative.id);
+  });
+}
+
 export const questionnaireDefinitionSchema = z
   .object({
     version: z.literal(1),
@@ -292,6 +320,16 @@ export const questionnaireDefinitionSchema = z
 
         if (field.type === "grid") {
           addGridIssues(field, seenFieldIds, context, ["steps", stepIndex, "fields", fieldIndex]);
+          return;
+        }
+
+        if ((field.type === "integer" || field.type === "decimal") && field.alternatives) {
+          addAlternativeIssues(field.alternatives, context, [
+            "steps",
+            stepIndex,
+            "fields",
+            fieldIndex,
+          ]);
           return;
         }
 
@@ -346,11 +384,23 @@ function createNumberAnswerSchema(
   if (field.type === "integer") schema = schema.int();
   if (field.min !== undefined) schema = schema.min(field.min);
   if (field.max !== undefined) schema = schema.max(field.max);
-  if (field.type !== "scale") return withOptionalRequirement(schema, field.required);
-  const scaleSchema = schema.refine((value) => isQuestionnaireScaleValue(field, value), {
-    message: "Value is not one of the scale values",
+  if (field.type === "scale") {
+    const scaleSchema = schema.refine((value) => isQuestionnaireScaleValue(field, value), {
+      message: "Value is not one of the scale values",
+    });
+    return withOptionalRequirement(scaleSchema, field.required);
+  }
+  if (!field.alternatives?.length) return withOptionalRequirement(schema, field.required);
+
+  const alternativeIds = new Set(field.alternatives.map((alternative) => alternative.id));
+  const valueSchema = z.unknown().transform((value, context): number | string => {
+    if (typeof value === "string" && alternativeIds.has(value)) return value;
+    const result = schema.safeParse(value);
+    if (result.success) return result.data;
+    forwardIssues(context, result.error.issues);
+    return z.NEVER;
   });
-  return withOptionalRequirement(scaleSchema, field.required);
+  return withOptionalRequirement(valueSchema, field.required);
 }
 
 function createDateAnswerSchema(field: Extract<QuestionnaireField, { type: "date" | "datetime" }>) {
@@ -450,9 +500,20 @@ function createChoiceAnswerSchema(field: QuestionnaireChoiceField) {
     return withOptionalRequirement(valueSchema, field.required);
   }
 
-  let schema = z.array(valueSchema).refine(hasUniqueChoiceValues, {
-    message: "Choice values must be unique",
-  });
+  const exclusiveIds = new Set(
+    field.options.filter((option) => option.exclusive).map((option) => option.id),
+  );
+  let schema = z
+    .array(valueSchema)
+    .refine(hasUniqueChoiceValues, {
+      message: "Choice values must be unique",
+    })
+    .refine(
+      (values) =>
+        values.length < 2 ||
+        !values.some((value) => typeof value === "string" && exclusiveIds.has(value)),
+      { message: "Exclusive option cannot be combined with other options" },
+    );
   if (field.minSelections !== undefined) schema = schema.min(field.minSelections);
   if (field.maxSelections !== undefined) schema = schema.max(field.maxSelections);
   if (field.required) schema = schema.min(Math.max(field.minSelections ?? 0, 1));
