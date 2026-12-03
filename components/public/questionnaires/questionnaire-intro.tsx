@@ -76,7 +76,7 @@ function QuestionnairePrivacyNotice({ notice, href }: { notice?: string; href?: 
   if (!notice && !safeHref) return null;
 
   return (
-    <p className={cn(questionnaireType.help, "mt-8 max-w-[60ch] whitespace-pre-line")}>
+    <p className={cn(questionnaireType.help, "mt-6 max-w-[60ch] whitespace-pre-line")}>
       {notice}
       {notice && safeHref ? " " : null}
       {safeHref ? (
@@ -122,32 +122,24 @@ export function QuestionnaireIntro({
           {questionnaire.descriptionRich ? (
             <PublicRichText value={questionnaire.descriptionRich} className="mt-8 max-w-[60ch]" />
           ) : null}
+          <p className={cn(questionnaireType.meta, "mt-6 flex items-center gap-1.5 text-muted")}>
+            <Clock3 className="size-3.5 shrink-0 text-accent" aria-hidden />
+            {text.introMeta(estimatedMinutes, definition.steps.length)}
+          </p>
           {definition.copy.introduction ? (
-            <p className="mt-8 max-w-[60ch] font-editorial text-[clamp(18px,2.4vw,20px)] leading-[1.55] whitespace-pre-line text-body-text">
+            <p className="mt-6 max-w-[60ch] font-editorial text-[clamp(18px,2.4vw,20px)] leading-[1.55] whitespace-pre-line text-body-text">
               {definition.copy.introduction}
             </p>
           ) : null}
-          <dl className="mt-10 border-y border-foreground/25">
-            <div className="py-4">
-              <dt className={cn(questionnaireType.meta, "text-muted")}>
-                {text.stats.estimatedTimeLabel}
-              </dt>
-              <dd className="mt-2 flex items-center gap-1.5 font-heading text-[28px] leading-none font-black tabular-nums">
-                <Clock3 className="size-4 shrink-0 text-accent" aria-hidden />
-                {estimatedMinutes}
-                <span className="text-[15px] font-bold">{text.stats.minutes}</span>
-              </dd>
-            </div>
-          </dl>
-          <QuestionnairePrivacyNotice
-            notice={definition.copy.privacyNotice}
-            href={definition.copy.privacyUrl}
-          />
           <QuestionnaireIntroActions
             isLoading={isLoading}
             hasDraft={hasDraft}
             resumeMessage={definition.copy.resumeMessage}
             onStart={onStart}
+          />
+          <QuestionnairePrivacyNotice
+            notice={definition.copy.privacyNotice}
+            href={definition.copy.privacyUrl}
           />
         </div>
       </section>

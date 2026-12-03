@@ -600,14 +600,14 @@ export function buildLavoroSocialeV2Definition() {
     copy: {
       ...baseCopy,
       introduction: [
-        "Lavori, fai volontariato o hai svolto attività nel sociale a Modena?",
-        "Come redazione di Middleware.media stiamo portando avanti un'inchiesta sul lavoro sociale in città. Ci interessa conoscere la tua esperienza, qualsiasi sia il tuo ruolo o la realtà in cui lavori.",
-        "Se svolgi più attività o hai più ruoli, pensa al lavoro a cui dedichi più tempo a Modena. Se non lavori più nel sociale in città, pensa alla tua ultima esperienza.",
+        "Lavori o fai volontariato nel sociale a Modena? Oppure l'hai fatto in passato? Stiamo facendo un'inchiesta sul lavoro sociale in città e vogliamo sentire anche te.",
+        "Se hai più lavori o ruoli, rispondi pensando a quello che ti occupa di più. Se hai smesso, pensa all'ultima esperienza.",
       ].join("\n\n"),
       privacyNotice:
-        "Usiamo le risposte solo per questa inchiesta e ne pubblichiamo solo dati aggregati. Alla fine puoi scegliere se lasciarci un recapito: lo usiamo soltanto per ricontattarti nell'ambito di questa inchiesta.",
+        "Pubblichiamo solo i risultati complessivi, mai le singole risposte. Alla fine puoi lasciarci un contatto, se vuoi.",
+      resumeMessage: "Hai già iniziato a rispondere.",
       successTitle: "Grazie",
-      successMessage: "Grazie per aver condiviso la tua esperienza.",
+      successMessage: "Abbiamo ricevuto le tue risposte.",
       completionCtaLabel: "Torna alla rivista",
       completionCtaHref: "/",
     },

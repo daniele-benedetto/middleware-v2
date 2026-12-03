@@ -352,16 +352,14 @@ export const publicIt = {
     defaultCompletionCta: "Torna alla rivista",
     closedCta: "Torna alla rivista",
     closedCode: "Fine",
-    privacyLinkLabel: "Leggi l'informativa sulla privacy",
+    privacyLinkLabel: "Informativa privacy",
     characterCount: (current: number, maximum: number) => `${current} / ${maximum}`,
     scaleEnd: (value: number, label: string) => `${value} · ${label}`,
-    stats: {
-      estimatedTimeLabel: "Durata",
-      minutes: "min",
-    },
-    resumeCta: "Riprendi le risposte",
+    introMeta: (minutes: number, sections: number) =>
+      `${minutes} minuti · ${sections === 1 ? "1 sezione" : `${sections} sezioni`}`,
+    resumeCta: "Continua",
     restartCta: "Ricomincia",
-    startCta: "Inizia il questionario",
+    startCta: "Inizia",
     progressLabel: (current: number, total: number) => `Sezione ${current} di ${total}`,
     questionProgress: (answered: number, total: number) =>
       total === 1 ? `${answered} di 1 domanda` : `${answered} di ${total} domande`,
