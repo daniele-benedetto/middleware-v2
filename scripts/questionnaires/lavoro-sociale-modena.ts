@@ -11,7 +11,7 @@ import {
 
 import type { ChoiceSettings, Step } from "./builder.ts";
 
-export const LAVORO_SOCIALE_SLUG = "lavoro-sociale-modena-v1";
+export const LAVORO_SOCIALE_SLUG = "lavoro-sociale-modena";
 export const LAVORO_SOCIALE_CONTACT_SLUG = "lavoro-sociale-modena-contatti";
 
 const {

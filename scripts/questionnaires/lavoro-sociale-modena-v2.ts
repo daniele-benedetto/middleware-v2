@@ -9,7 +9,7 @@ import {
 
 import type { Step } from "./builder.ts";
 
-export const LAVORO_SOCIALE_V2_SLUG = "lavoro-sociale-modena";
+export const LAVORO_SOCIALE_V2_SLUG = "lavoro-sociale-modena-v2";
 
 const {
   stableId,

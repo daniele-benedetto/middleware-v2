@@ -174,7 +174,7 @@ describe("lavoro sociale a Modena v2", () => {
   it("upserts one draft questionnaire", () => {
     const sql = createLavoroSocialeV2Sql();
     expect(sql.match(/INSERT INTO questionnaires/g)).toHaveLength(1);
-    expect(sql).toContain("'lavoro-sociale-modena',");
+    expect(sql).toContain("'lavoro-sociale-modena-v2',");
     expect(sql).toContain("ON CONFLICT (slug) DO UPDATE");
   });
 });
