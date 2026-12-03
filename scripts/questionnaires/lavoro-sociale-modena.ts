@@ -1,253 +1,42 @@
-import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
-type ConditionValue = string | string[] | number;
-type Condition = { fieldId: string; operator: string; value?: ConditionValue };
-type Rule = Condition | { match: "all" | "any"; conditions: Condition[] };
-type Option = { id: string; label: string; visibleWhen?: Rule; exclusive?: true };
-type Field = { id: string; type: string; label: string } & Record<string, unknown>;
-type Step = { id: string; title: string; description?: string; endWhen?: Rule; fields: Field[] };
-type OptionEntry = readonly [key: string, label: string];
-type FieldSettings = {
-  description?: string;
-  required?: boolean;
-  visibleWhen?: Rule;
-};
-type ChoiceSettings = FieldSettings & {
-  other?: string;
-  ordered?: boolean;
-  maxSelections?: number;
-  exclusive?: readonly string[];
-};
+import {
+  allOf,
+  baseCopy,
+  createQuestionnaireBuilder,
+  createQuestionnaireUpsertSql,
+  keysExcept,
+  NO_ANSWER,
+} from "./builder.ts";
 
-const OTHER_OPTION_ID = "ffffffff-ffff-4fff-8fff-ffffffffffff";
-const OTHER_KEY = "altro";
-const NAMESPACE = "middleware:lavoro-sociale-modena";
+import type { ChoiceSettings, Step } from "./builder.ts";
 
-export const LAVORO_SOCIALE_SLUG = "lavoro-sociale-modena";
+export const LAVORO_SOCIALE_SLUG = "lavoro-sociale-modena-v1";
 export const LAVORO_SOCIALE_CONTACT_SLUG = "lavoro-sociale-modena-contatti";
 
-function stableId(key: string) {
-  const hex = createHash("sha256").update(`${NAMESPACE}:${key}`).digest("hex");
-  const variant = ((Number.parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    `5${hex.slice(13, 16)}`,
-    `${variant}${hex.slice(17, 20)}`,
-    hex.slice(20, 32),
-  ].join("-");
-}
+const {
+  stableId,
+  fieldId,
+  optionId,
+  alternativeId,
+  stepId,
+  isOneOf,
+  isNoneOf,
+  includesAny,
+  includesAll,
+  selectedAtLeast,
+  single,
+  multiple,
+  piped,
+  integer,
+  decimal,
+  text,
+  information,
+  grid,
+  contactStep,
+} = createQuestionnaireBuilder("middleware:lavoro-sociale-modena");
 
-export function fieldId(key: string) {
-  return stableId(`field:${key}`);
-}
-
-export function optionId(fieldKey: string, key: string) {
-  return key === OTHER_KEY ? OTHER_OPTION_ID : stableId(`option:${fieldKey}:${key}`);
-}
-
-function stepId(key: string) {
-  return stableId(`step:${key}`);
-}
-
-export function alternativeId(fieldKey: string, key: string) {
-  return stableId(`alternative:${fieldKey}:${key}`);
-}
-
-function gridItemId(fieldKey: string, kind: "row" | "column", key: string) {
-  return stableId(`${kind}:${fieldKey}:${key}`);
-}
-
-function isOneOf(fieldKey: string, ...keys: string[]): Condition {
-  return {
-    fieldId: fieldId(fieldKey),
-    operator: "isOneOf",
-    value: keys.map((key) => optionId(fieldKey, key)),
-  };
-}
-
-function isNoneOf(fieldKey: string, ...keys: string[]): Condition {
-  return {
-    fieldId: fieldId(fieldKey),
-    operator: "isNoneOf",
-    value: keys.map((key) => optionId(fieldKey, key)),
-  };
-}
-
-function includesAny(fieldKey: string, ...keys: string[]): Condition {
-  return {
-    fieldId: fieldId(fieldKey),
-    operator: "includesAny",
-    value: keys.map((key) => optionId(fieldKey, key)),
-  };
-}
-
-function includesAll(fieldKey: string, ...keys: string[]): Condition {
-  return {
-    fieldId: fieldId(fieldKey),
-    operator: "includesAll",
-    value: keys.map((key) => optionId(fieldKey, key)),
-  };
-}
-
-function selectedAtLeast(fieldKey: string, count: number): Condition {
-  return { fieldId: fieldId(fieldKey), operator: "selectedAtLeast", value: count };
-}
-
-function allOf(...conditions: Condition[]): Rule {
-  return { match: "all", conditions };
-}
-
-function keysExcept(entries: readonly OptionEntry[], ...excluded: string[]) {
-  return [...entries.map(([key]) => key).filter((key) => !excluded.includes(key)), OTHER_KEY];
-}
-
-function baseField(key: string, type: string, label: string, settings: FieldSettings) {
-  return {
-    id: fieldId(key),
-    type,
-    label,
-    ...(settings.description ? { description: settings.description } : {}),
-    required: settings.required ?? true,
-    publicResults: false,
-    ...(settings.visibleWhen ? { visibleWhen: settings.visibleWhen } : {}),
-  };
-}
-
-function choice(
-  type: "singleChoice" | "multipleChoice",
-  key: string,
-  label: string,
-  entries: readonly OptionEntry[],
-  settings: ChoiceSettings = {},
-): Field {
-  return {
-    ...baseField(key, type, label, settings),
-    options: entries.map(([optionKey, optionLabel]) => ({
-      id: optionId(key, optionKey),
-      label: optionLabel,
-      ...(settings.exclusive?.includes(optionKey) ? { exclusive: true } : {}),
-    })),
-    ...(settings.ordered ? { resultsOrder: "definition" } : {}),
-    ...(settings.other === undefined
-      ? {}
-      : {
-          allowOther: true,
-          ...(settings.other === "Altro" ? {} : { otherLabel: settings.other }),
-        }),
-    ...(settings.maxSelections === undefined ? {} : { maxSelections: settings.maxSelections }),
-  };
-}
-
-function single(
-  key: string,
-  label: string,
-  entries: readonly OptionEntry[],
-  settings?: ChoiceSettings,
-) {
-  return choice("singleChoice", key, label, entries, settings);
-}
-
-function multiple(
-  key: string,
-  label: string,
-  entries: readonly OptionEntry[],
-  settings?: ChoiceSettings,
-) {
-  return choice("multipleChoice", key, label, entries, settings);
-}
-
-function piped(
-  type: "singleChoice" | "multipleChoice",
-  key: string,
-  label: string,
-  sourceKey: string,
-  entries: readonly OptionEntry[],
-  otherLabel: string,
-  settings: FieldSettings,
-): Field {
-  const options: Option[] = [...entries, [OTHER_KEY, otherLabel] as const].map(
-    ([optionKey, optionLabel]) => ({
-      id: stableId(`option:${key}:${optionKey}`),
-      label: optionLabel,
-      visibleWhen: includesAny(sourceKey, optionKey),
-    }),
-  );
-  return { ...baseField(key, type, label, settings), options };
-}
-
-function integer(
-  key: string,
-  label: string,
-  min: number,
-  max: number,
-  settings: FieldSettings = {},
-) {
-  return {
-    ...baseField(key, "integer", label, settings),
-    min,
-    max,
-    integerVisualization: "histogram",
-  };
-}
-
-function decimal(
-  key: string,
-  label: string,
-  alternatives: readonly OptionEntry[],
-  settings: FieldSettings = {},
-): Field {
-  return {
-    ...baseField(key, "decimal", label, settings),
-    min: 0,
-    max: 168,
-    ...(alternatives.length === 0
-      ? {}
-      : {
-          alternatives: alternatives.map(([alternativeKey, alternativeLabel]) => ({
-            id: alternativeId(key, alternativeKey),
-            label: alternativeLabel,
-          })),
-        }),
-  };
-}
-
-function text(key: string, label: string, maxLength: number, settings: FieldSettings = {}): Field {
-  return {
-    ...baseField(key, maxLength > 300 ? "textarea" : "text", label, {
-      required: false,
-      ...settings,
-    }),
-    maxLength,
-  };
-}
-
-function information(key: string, label: string, description?: string): Field {
-  return baseField(key, "information", label, { required: false, description });
-}
-
-function grid(
-  key: string,
-  label: string,
-  rows: readonly OptionEntry[],
-  columns: readonly OptionEntry[],
-  settings: FieldSettings = {},
-): Field {
-  return {
-    ...baseField(key, "grid", label, settings),
-    rows: rows.map(([rowKey, rowLabel]) => ({
-      id: gridItemId(key, "row", rowKey),
-      label: rowLabel,
-    })),
-    columns: columns.map(([columnKey, columnLabel]) => ({
-      id: gridItemId(key, "column", columnKey),
-      label: columnLabel,
-    })),
-  };
-}
-
-const NO_ANSWER = ["preferisco-non-rispondere", "Preferisco non rispondere"] as const;
+export { alternativeId, fieldId, optionId };
 
 const PAID_MODES = ["dipendente", "collaboratore", "piva", "occasionale"] as const;
 
@@ -1463,22 +1252,6 @@ function closingSection(): Step {
   };
 }
 
-const baseCopy = {
-  progressLabel: "Avanzamento",
-  backLabel: "Indietro",
-  nextLabel: "Avanti",
-  submitLabel: "Invia",
-  requiredFieldsMessage: "Compila i campi obbligatori.",
-  resumeMessage: "Riprendi dove avevi interrotto.",
-  alreadySubmittedTitle: "Grazie",
-  alreadySubmittedMessage: "Hai già compilato questo questionario. Grazie per il tuo contributo.",
-  closedTitle: "Questionario chiuso",
-  closedMessage: "Questo questionario non accetta più risposte.",
-  resultsTitle: "Risultati",
-  resultsEmptyMessage: "Non ci sono ancora risultati da mostrare.",
-  privacyUrl: "/privacy-policy",
-};
-
 export function buildLavoroSocialeDefinition() {
   return {
     version: 1,
@@ -1525,46 +1298,7 @@ export function buildLavoroSocialeContactDefinition() {
       completionCtaLabel: "Torna alla rivista",
       completionCtaHref: "/",
     },
-    steps: [
-      {
-        id: stepId("contatti"),
-        title: "Rimaniamo in contatto",
-        fields: [
-          single(
-            "ricontatto",
-            "Vuoi che ti ricontattiamo?",
-            [
-              ["si", "Sì"],
-              ["no", "No"],
-            ],
-            { required: false },
-          ),
-          single(
-            "canale",
-            "Come preferisci essere ricontattato?",
-            [
-              ["telefono", "Tramite telefono"],
-              ["email", "Tramite e-mail"],
-            ],
-            { visibleWhen: isOneOf("ricontatto", "si") },
-          ),
-          {
-            ...baseField("telefono", "phone", "Numero di telefono", {
-              visibleWhen: isOneOf("canale", "telefono"),
-            }),
-          },
-          {
-            ...baseField("email", "email", "Indirizzo e-mail", {
-              visibleWhen: isOneOf("canale", "email"),
-            }),
-          },
-          information(
-            "uso-recapito",
-            "Il tuo recapito sarà utilizzato soltanto per ricontattarti nell'ambito di questa inchiesta.",
-          ),
-        ],
-      },
-    ],
+    steps: [contactStep()],
   };
 }
 
@@ -1583,16 +1317,8 @@ export const lavoroSocialeQuestionnaires = [
   },
 ];
 
-function sqlLiteral(value: string) {
-  return `'${value.replaceAll("'", "''")}'`;
-}
-
 export function createLavoroSocialeSql() {
-  const inserts = lavoroSocialeQuestionnaires.map(
-    ({ id, title, slug, definition }) =>
-      `INSERT INTO questionnaires (id, title, slug, definition, status, "createdAt", "updatedAt") VALUES (${sqlLiteral(id)}, ${sqlLiteral(title)}, ${sqlLiteral(slug)}, ${sqlLiteral(JSON.stringify(definition))}::jsonb, 'DRAFT', NOW(), NOW()) ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, definition = EXCLUDED.definition, "updatedAt" = NOW() WHERE questionnaires.status = 'DRAFT' AND questionnaires."firstResponseAt" IS NULL;`,
-  );
-  return ["BEGIN;", ...inserts, "COMMIT;", ""].join("\n");
+  return createQuestionnaireUpsertSql(lavoroSocialeQuestionnaires);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
