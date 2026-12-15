@@ -357,7 +357,7 @@ export const publicIt = {
     scaleEnd: (value: number, label: string) => `${value} · ${label}`,
     introMeta: (minutes: number, sections: number) =>
       `${minutes} minuti · ${sections === 1 ? "1 sezione" : `${sections} sezioni`}`,
-    resumeCta: "Continua",
+    resumeCta: "Riprendi",
     restartCta: "Ricomincia",
     startCta: "Inizia",
     progressLabel: (current: number, total: number) => `Sezione ${current} di ${total}`,

@@ -54,9 +54,13 @@ function QuestionnaireIntroActions({
   }
 
   return (
-    <div className="mt-8">
+    <div className="mt-8 border-2 border-accent p-5">
       {resumeMessage ? (
-        <p className={cn(questionnaireType.body, "mb-4 max-w-[52ch]")}>{resumeMessage}</p>
+        <p
+          className={cn(questionnaireType.body, "mb-4 max-w-[52ch] font-semibold text-foreground")}
+        >
+          {resumeMessage}
+        </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={primaryCtaClass} onClick={() => onStart(true)}>
@@ -107,6 +111,14 @@ export function QuestionnaireIntro({
   const { definition } = questionnaire;
   const text = i18n.public.questionnaire;
   const estimatedMinutes = getEstimatedMinutes(definition);
+  const actions = (
+    <QuestionnaireIntroActions
+      isLoading={isLoading}
+      hasDraft={hasDraft}
+      resumeMessage={definition.copy.resumeMessage}
+      onStart={onStart}
+    />
+  );
 
   return (
     <main
@@ -126,17 +138,13 @@ export function QuestionnaireIntro({
             <Clock3 className="size-3.5 shrink-0 text-accent" aria-hidden />
             {text.introMeta(estimatedMinutes, definition.steps.length)}
           </p>
+          {hasDraft ? actions : null}
           {definition.copy.introduction ? (
             <p className="mt-6 max-w-[60ch] font-editorial text-[clamp(18px,2.4vw,20px)] leading-[1.55] whitespace-pre-line text-body-text">
               {definition.copy.introduction}
             </p>
           ) : null}
-          <QuestionnaireIntroActions
-            isLoading={isLoading}
-            hasDraft={hasDraft}
-            resumeMessage={definition.copy.resumeMessage}
-            onStart={onStart}
-          />
+          {hasDraft ? null : actions}
           <QuestionnairePrivacyNotice
             notice={definition.copy.privacyNotice}
             href={definition.copy.privacyUrl}

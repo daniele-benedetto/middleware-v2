@@ -9,6 +9,7 @@ export type Step = {
   id: string;
   title: string;
   description?: string;
+  visibleWhen?: Rule;
   endWhen?: Rule;
   fields: Field[];
 };
