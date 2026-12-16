@@ -79,7 +79,7 @@ function getBlockIndexItems(
           id: getBlockAnchorId(block),
           label: block.questionnaireAnalysis.title,
           icon: "questionnaireAnalysis",
-          type: "questionnaire",
+          type: "questionnaireResults",
         },
       ];
     case "questionnaireInvite":

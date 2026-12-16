@@ -12,7 +12,7 @@ export type IssueTableOfContentsItem = {
   id: string;
   label: string;
   number?: number;
-  type: "article" | "course" | "map" | "questionnaire";
+  type: "article" | "course" | "map" | "questionnaire" | "questionnaireResults";
   icon?: "course" | "map" | "questionnaireAnalysis" | "questionnaireInvite" | "preview";
 };
 

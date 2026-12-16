@@ -77,14 +77,24 @@ export const publicIt = {
       searchResultsLabel: (count: number) => `${count} risultati`,
       searchPopularLabel: "Piu letti",
       searchLatestLabel: "Ultimi pubblicati",
-      searchTypeLabel: (type: "article" | "course" | "lesson" | "map" | "page" | "questionnaire") =>
+      searchTypeLabel: (
+        type:
+          | "article"
+          | "course"
+          | "lesson"
+          | "map"
+          | "page"
+          | "questionnaire"
+          | "questionnaireResults",
+      ) =>
         ({
           article: "Articolo",
           course: "Contro-formazione",
           lesson: "Incontro",
           map: "Mappatura",
           page: "Pagina",
-          questionnaire: "Raccolta dati",
+          questionnaire: "Questionario",
+          questionnaireResults: "Risultati",
         })[type],
       searchContext: {
         issue: (positionFromOldest: number) =>
