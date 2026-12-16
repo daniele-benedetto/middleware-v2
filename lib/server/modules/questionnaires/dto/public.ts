@@ -10,6 +10,8 @@ import {
   questionnaireConditionOperatorSchema,
 } from "@/lib/server/modules/questionnaires/schema/definition";
 
+export const QUESTIONNAIRE_ANALYSIS_TIMEZONE = "Europe/Rome" as const;
+
 export const publicQuestionnaireDtoSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
@@ -202,13 +204,17 @@ const analysisDateFieldSchema = publicAnalysisDateFieldSchema
   .extend(analysisFieldCountsSchema.shape)
   .extend({
     temporalMeaning: z.enum(["distribution", "event"]),
-    timezone: z.literal("UTC"),
+    timezone: z.literal(QUESTIONNAIRE_ANALYSIS_TIMEZONE),
     minimum: z.string().nullable(),
     maximum: z.string().nullable(),
     includeEmptyBuckets: z.boolean(),
     distribution: z.array(publicDateBucketSchema.extend({ count: countSchema })),
     hourDistribution: z.array(publicHourBucketSchema.extend({ count: countSchema })).optional(),
   });
+
+const publicAnalysisSuppressedFieldSchema = publicAnalysisFieldBaseSchema.extend({
+  kind: z.literal("suppressed"),
+});
 
 export const questionnaireAnalysisFieldDtoSchema = z.discriminatedUnion("kind", [
   analysisChoiceFieldSchema,
@@ -222,7 +228,15 @@ export const publicQuestionnaireAnalysisFieldDtoSchema = z.discriminatedUnion("k
   publicAnalysisBooleanFieldSchema,
   publicAnalysisNumberFieldSchema,
   publicAnalysisDateFieldSchema,
+  publicAnalysisSuppressedFieldSchema,
 ]);
+
+export const publicQuestionnaireAnalysisSectionDtoSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().nullable(),
+  description: z.string().nullable(),
+  fieldIds: z.array(z.string().uuid()).min(1),
+});
 
 export const publicQuestionnaireAnalysisDtoSchema = z.object({
   analysisVersion: z.literal(1),
@@ -233,10 +247,14 @@ export const publicQuestionnaireAnalysisDtoSchema = z.object({
   descriptionRich: z.unknown().nullable(),
   closedAt: z.string().datetime({ offset: true }),
   fields: z.array(publicQuestionnaireAnalysisFieldDtoSchema),
+  sections: z.array(publicQuestionnaireAnalysisSectionDtoSchema),
 });
 
 export type PublicQuestionnaireDto = z.infer<typeof publicQuestionnaireDtoSchema>;
 export type PublicQuestionnaireAnalysisDto = z.infer<typeof publicQuestionnaireAnalysisDtoSchema>;
+export type PublicQuestionnaireAnalysisSectionDto = z.infer<
+  typeof publicQuestionnaireAnalysisSectionDtoSchema
+>;
 export type PublicQuestionnaireAnalysisFieldDto = z.infer<
   typeof publicQuestionnaireAnalysisFieldDtoSchema
 >;

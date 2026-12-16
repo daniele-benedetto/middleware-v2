@@ -170,7 +170,7 @@ describe("grid results", () => {
       descriptionRich: null,
       closedAt: new Date("2026-09-08T10:00:00.000Z"),
       definition: definition(),
-      responses,
+      responses: Array.from({ length: 5 }, () => responses).flat(),
     });
     expect(analysis?.fields).toHaveLength(2);
     expect(analysis?.fields[0]).toMatchObject({

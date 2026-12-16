@@ -1,3 +1,4 @@
+import { QUESTIONNAIRE_ANALYSIS_TIMEZONE } from "@/lib/server/modules/questionnaires/dto/public";
 import { getQuestionnaireScaleValues } from "@/lib/server/modules/questionnaires/schema/definition";
 
 import type { QuestionnaireField } from "@/lib/server/modules/questionnaires/schema";
@@ -68,76 +69,119 @@ export function isDiscreteDistribution(field: QuestionnaireField) {
 export function createNumericDistribution(
   field: Extract<QuestionnaireField, { type: "scale" | "integer" | "decimal" }>,
   values: number[],
+  total: number = values.length,
 ): { discrete: boolean; distribution: NumericDistributionBucket[] } {
-  if (values.length === 0) return { discrete: isDiscreteDistribution(field), distribution: [] };
-
   const discrete = isDiscreteDistribution(field);
-  const counts = new Map<number, number>();
-  values.forEach((value) => counts.set(value, (counts.get(value) ?? 0) + 1));
-
-  if (discrete) {
-    if (field.type === "scale") {
-      getQuestionnaireScaleValues(field).forEach((value) =>
-        counts.set(value, counts.get(value) ?? 0),
-      );
-    }
-
-    return {
-      discrete: true,
-      distribution: [...counts]
-        .sort(([left], [right]) => left - right)
-        .map(([value, count]) => ({
-          minimum: roundStatistic(value) ?? value,
-          maximum: roundStatistic(value) ?? value,
-          count,
-          percentage: calculatePercentage(count, values.length),
-        })),
-    };
-  }
-
-  const minimum = Math.min(...values);
-  const maximum = Math.max(...values);
-  if (minimum === maximum) {
-    return {
-      discrete: false,
-      distribution: [
-        {
-          minimum: roundStatistic(minimum) ?? minimum,
-          maximum: roundStatistic(maximum) ?? maximum,
-          count: values.length,
-          percentage: 100,
-        },
-      ],
-    };
-  }
-
-  const bucketCount = Math.min(8, Math.max(2, Math.ceil(Math.sqrt(values.length))));
-  const bucketSize = (maximum - minimum) / bucketCount;
-  const distribution = Array.from({ length: bucketCount }, (_, index) => ({
-    minimum: minimum + bucketSize * index,
-    maximum: index === bucketCount - 1 ? maximum : minimum + bucketSize * (index + 1),
-    count: 0,
-    percentage: 0,
-  }));
-
-  values.forEach((value) => {
-    const index = Math.min(bucketCount - 1, Math.floor((value - minimum) / bucketSize));
-    distribution[index].count += 1;
-  });
-
+  if (values.length === 0) return { discrete, distribution: [] };
+  if (discrete) return { discrete, distribution: createDiscreteBuckets(field, values, total) };
   return {
-    discrete: false,
-    distribution: distribution.map((bucket) => ({
-      ...bucket,
-      minimum: roundStatistic(bucket.minimum) ?? bucket.minimum,
-      maximum: roundStatistic(bucket.maximum) ?? bucket.maximum,
-      percentage: calculatePercentage(bucket.count, values.length),
-    })),
+    discrete,
+    distribution: createHistogramBuckets(values, total, field.type === "integer"),
   };
 }
 
+function createDiscreteBuckets(
+  field: Extract<QuestionnaireField, { type: "scale" | "integer" | "decimal" }>,
+  values: number[],
+  total: number,
+): NumericDistributionBucket[] {
+  const counts = new Map<number, number>();
+  values.forEach((value) => counts.set(value, (counts.get(value) ?? 0) + 1));
+  if (field.type === "scale") {
+    getQuestionnaireScaleValues(field).forEach((value) =>
+      counts.set(value, counts.get(value) ?? 0),
+    );
+  }
+
+  return [...counts]
+    .sort(([left], [right]) => left - right)
+    .map(([value, count]) => ({
+      minimum: roundStatistic(value) ?? value,
+      maximum: roundStatistic(value) ?? value,
+      count,
+      percentage: calculatePercentage(count, total),
+    }));
+}
+
+const HISTOGRAM_MAX_BUCKETS = 8;
+const NICE_WIDTH_FACTORS = [1, 2, 5] as const;
+
+function nextNiceWidth(minimumWidth: number) {
+  const magnitude = 10 ** Math.floor(Math.log10(minimumWidth));
+  const widths = [...NICE_WIDTH_FACTORS, 10].map((factor) =>
+    Number((factor * magnitude).toPrecision(12)),
+  );
+  return widths.find((width) => width >= minimumWidth) ?? 10 * magnitude;
+}
+
+function widthDecimals(width: number) {
+  return Math.max(0, -Math.floor(Math.log10(width)));
+}
+
+function roundToWidth(value: number, width: number) {
+  return Number(value.toFixed(widthDecimals(width)));
+}
+
+function countHistogramBuckets(start: number, maximum: number, width: number) {
+  return Math.floor((maximum - start) / width + 1e-9) + 1;
+}
+
+function selectHistogramWidth(
+  minimum: number,
+  maximum: number,
+  valueCount: number,
+  integer: boolean,
+) {
+  const targetBuckets = Math.min(
+    HISTOGRAM_MAX_BUCKETS,
+    Math.max(2, Math.ceil(Math.sqrt(valueCount))),
+  );
+  const rawWidth = (maximum - minimum) / targetBuckets;
+  let width = rawWidth > 0 ? nextNiceWidth(rawWidth) : 1;
+  if (integer) width = Math.max(1, Math.round(width));
+  while (
+    countHistogramBuckets(Math.floor(minimum / width) * width, maximum, width) >
+    HISTOGRAM_MAX_BUCKETS
+  ) {
+    width = nextNiceWidth(width * 1.000001);
+  }
+  return width;
+}
+
+function createHistogramBuckets(
+  values: number[],
+  total: number,
+  integer: boolean,
+): NumericDistributionBucket[] {
+  const minimum = Math.min(...values);
+  const maximum = Math.max(...values);
+  const width = selectHistogramWidth(minimum, maximum, values.length, integer);
+  const start = roundToWidth(Math.floor(minimum / width) * width, width);
+  const bucketCount = countHistogramBuckets(start, maximum, width);
+  const counts = Array.from({ length: bucketCount }, () => 0);
+
+  values.forEach((value) => {
+    const index = Math.min(bucketCount - 1, Math.floor((value - start) / width + 1e-9));
+    counts[index] += 1;
+  });
+
+  return counts.map((count, index) => ({
+    minimum: roundToWidth(start + width * index, width),
+    maximum: roundToWidth(start + width * (index + 1), width),
+    count,
+    percentage: calculatePercentage(count, total),
+  }));
+}
+
+const romeDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: QUESTIONNAIRE_ANALYSIS_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 function dateKey(value: string) {
-  return value.length === 10 ? value : new Date(value).toISOString().slice(0, 10);
+  return value.length === 10 ? value : romeDateFormatter.format(new Date(value));
 }
 
 function startOfWeek(value: string) {
@@ -258,7 +302,7 @@ export function createHourlyDistribution(values: string[]) {
   const formatter = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     hourCycle: "h23",
-    timeZone: "Europe/Rome",
+    timeZone: QUESTIONNAIRE_ANALYSIS_TIMEZONE,
   });
   for (let hour = 0; hour < 24; hour += 1) counts.set(hour, 0);
   values.forEach((value) => {
@@ -273,4 +317,23 @@ export function createHourlyDistribution(values: string[]) {
     count,
     percentage: calculatePercentage(count, values.length),
   }));
+}
+
+export function roundWholePercentage(count: number, total: number) {
+  return total === 0 ? 0 : Math.round((count / total) * 100);
+}
+
+export function allocateWholePercentages(counts: number[], total: number) {
+  if (total === 0) return counts.map(() => 0);
+  const exact = counts.map((count) => (count / total) * 100);
+  const floors = exact.map((value) => Math.floor(value + 1e-9));
+  const target = Math.round(exact.reduce((sum, value) => sum + value, 0));
+  const missing = target - floors.reduce((sum, value) => sum + value, 0);
+  const byRemainder = exact
+    .map((value, index) => ({ index, remainder: value - floors[index] }))
+    .sort((left, right) => right.remainder - left.remainder || left.index - right.index);
+  byRemainder.slice(0, Math.max(0, missing)).forEach(({ index }) => {
+    floors[index] += 1;
+  });
+  return floors;
 }

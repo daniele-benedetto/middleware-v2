@@ -1,13 +1,17 @@
 import { AnalysisFieldHeader } from "./analysis-field-header";
+import { getAnalysisFieldAnchorId } from "./analysis-format";
 import { AnalysisTable } from "./analysis-table";
 
-import type { AnalysisField } from "./analysis-field";
+import type { AnalysisSectionQuestion } from "./analysis-sections";
 
-export function AnalysisFieldResults({ field }: { field: AnalysisField }) {
+export function AnalysisFieldResults({ question }: { question: AnalysisSectionQuestion }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6">
-      <AnalysisFieldHeader field={field} />
-      <AnalysisTable field={field} scrollRows />
-    </div>
+    <article
+      aria-labelledby={getAnalysisFieldAnchorId(question.field.id)}
+      className="grid gap-5 border-t border-foreground/25 py-8 first:border-t-0 first:pt-0 last:pb-0 md:py-10"
+    >
+      <AnalysisFieldHeader field={question.field} index={question.index} />
+      <AnalysisTable field={question.field} />
+    </article>
   );
 }

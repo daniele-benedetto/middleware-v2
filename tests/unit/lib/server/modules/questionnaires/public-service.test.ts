@@ -84,11 +84,11 @@ function analysisRecord(overrides: Partial<{ definition: unknown; closedAt: Date
     descriptionRich: null,
     closedAt,
     definition: definition(),
-    responses: [
+    responses: Array.from({ length: 5 }, () => [
       { answers: { [ids.boolean]: true } },
       { answers: { [ids.boolean]: false } },
       { answers: {} },
-    ],
+    ]).flat(),
     ...overrides,
   };
 }
@@ -150,6 +150,9 @@ describe("public questionnaires service", () => {
         truePercentage: 50,
         falsePercentage: 50,
       });
+      expect(analysis?.sections).toEqual([
+        { id: ids.step, title: null, description: null, fieldIds: [ids.boolean] },
+      ]);
       expect(JSON.stringify(analysis)).not.toMatch(
         /"(responseCount|missingCount|trueCount|falseCount)"/,
       );

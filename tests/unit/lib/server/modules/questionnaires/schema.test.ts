@@ -1,5 +1,6 @@
 import {
   createQuestionnaireAnswersSchema,
+  createQuestionnaireFieldAnswerSchema,
   createQuestionnaireInputSchema,
   questionnaireDefinitionSchema,
 } from "@/lib/server/modules/questionnaires/schema";
@@ -593,5 +594,73 @@ describe('questionnaire "Altro (specificare)" choice', () => {
         }),
       ).success,
     ).toBe(false);
+  });
+});
+
+describe("empty multiple-choice selections", () => {
+  const multipleIds = {
+    field: "00000000-0000-4000-8000-000000000901",
+    option: "00000000-0000-4000-8000-000000000902",
+  };
+
+  function multipleField(required: boolean, minSelections?: number) {
+    return {
+      id: multipleIds.field,
+      type: "multipleChoice" as const,
+      label: "Scelte",
+      required,
+      publicResults: true,
+      ...(minSelections === undefined ? {} : { minSelections }),
+      options: [{ id: multipleIds.option, label: "Una" }],
+    };
+  }
+
+  it("normalizes an empty optional selection to no answer", () => {
+    const schema = createQuestionnaireFieldAnswerSchema(multipleField(false));
+
+    expect(schema?.safeParse([])).toEqual({ success: true, data: undefined });
+    expect(schema?.safeParse([multipleIds.option])).toEqual({
+      success: true,
+      data: [multipleIds.option],
+    });
+  });
+
+  it("accepts a stored empty optional selection even with a minimum", () => {
+    expect(
+      createQuestionnaireFieldAnswerSchema(multipleField(false, 1))?.safeParse([]).success,
+    ).toBe(true);
+  });
+
+  it("still rejects an empty required selection", () => {
+    expect(createQuestionnaireFieldAnswerSchema(multipleField(true))?.safeParse([]).success).toBe(
+      false,
+    );
+  });
+
+  it("drops the empty optional selection from the submitted answers", () => {
+    const definition = questionnaireDefinitionSchema.parse({
+      version: 1,
+      copy: {
+        progressLabel: "Avanzamento",
+        backLabel: "Indietro",
+        nextLabel: "Avanti",
+        submitLabel: "Invia",
+        requiredFieldsMessage: "Obbligatorio",
+        resumeMessage: "Riprendi",
+        successTitle: "Grazie",
+        successMessage: "Ricevuto",
+        alreadySubmittedTitle: "Gia inviato",
+        alreadySubmittedMessage: "Hai gia risposto",
+        closedTitle: "Chiuso",
+        closedMessage: "Non disponibile",
+        resultsTitle: "Risultati",
+        resultsEmptyMessage: "Vuoto",
+      },
+      steps: [{ id: ids.step, fields: [multipleField(false)] }],
+    });
+
+    expect(createQuestionnaireAnswersSchema(definition).parse({ [multipleIds.field]: [] })).toEqual(
+      {},
+    );
   });
 });

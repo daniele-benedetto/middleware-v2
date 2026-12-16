@@ -5,3 +5,7 @@ export function formatQuestionNumber(index: number) {
 export function getAnalysisFieldAnchorId(fieldId: string) {
   return `questionnaire-field-${fieldId}`;
 }
+
+export function getAnalysisSectionHeadingId(sectionId: string) {
+  return `questionnaire-section-${sectionId}`;
+}

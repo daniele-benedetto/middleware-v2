@@ -105,6 +105,7 @@
   --shadow-none: none;
   --interactive-rail-width: 4px;
   --interactive-rail-shadow: inset var(--interactive-rail-width) 0 0 var(--accent);
+  --interactive-rail-shadow-bottom: inset 0 calc(var(--interactive-rail-width) * -1) 0 var(--accent);
 
   --tracking-meta: 0.08em;
   --tracking-label: 0.1em;

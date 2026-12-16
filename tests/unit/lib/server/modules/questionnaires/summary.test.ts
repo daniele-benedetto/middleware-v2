@@ -217,18 +217,54 @@ describe("summarizeQuestionnaireFields", () => {
     });
   });
 
-  it("extends the public analysis field with the CMS-only counts", () => {
-    const analysis = toPublicQuestionnaireAnalysis({
+  function publicAnalysisOf(source: typeof responses) {
+    return toPublicQuestionnaireAnalysis({
       id: ids.questionnaire,
       title: "Chiuso",
       descriptionRich: null,
       closedAt: new Date("2026-04-01T10:00:00.000Z"),
       definition,
-      responses,
+      responses: source,
     });
+  }
+
+  it("keeps exact CMS counts while the public field rounds percentages", () => {
+    const manyResponses = Array.from({ length: 4 }, () => responses).flat();
+    const [choice] = summarizeQuestionnaireFields(definition, manyResponses);
+    const publicField = publicAnalysisOf(manyResponses)?.fields[0];
+
+    expect(choice.result).toMatchObject({
+      kind: "analysis",
+      analysis: {
+        id: ids.choice,
+        kind: "choice",
+        responseCount: 12,
+        options: [
+          { id: ids.optionOne, count: 8, percentage: 66.67 },
+          { id: ids.optionTwo, count: 4, percentage: 33.33 },
+        ],
+      },
+    });
+    expect(publicField).toMatchObject({
+      id: ids.choice,
+      label: "Scelta pubblica",
+      kind: "choice",
+      options: [
+        { id: ids.optionOne, percentage: 67 },
+        { id: ids.optionTwo, percentage: 33 },
+      ],
+    });
+  });
+
+  it("keeps CMS results for small samples that the public field suppresses", () => {
+    const analysis = publicAnalysisOf(responses);
 
     expect(analysis?.fields).toHaveLength(1);
-    expect(fields[0].result).toMatchObject({ kind: "analysis", analysis: analysis?.fields[0] });
+    expect(analysis?.fields[0]).toMatchObject({ id: ids.choice, kind: "suppressed" });
+    expect(fields[0].result).toMatchObject({
+      kind: "analysis",
+      analysis: { kind: "choice", responseCount: 3 },
+    });
   });
 
   it("counts answered and missing free-text answers, ignoring blank strings", () => {

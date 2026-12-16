@@ -6,6 +6,8 @@ import {
   aggregateQuestionnaireAnalysisField,
   toPublicQuestionnaireAnalysis,
 } from "@/lib/server/modules/questionnaires/service/analysis";
+import { QUESTIONNAIRE_PUBLIC_MIN_RESPONSES } from "@/lib/server/modules/questionnaires/service/public-analysis";
+import { summarizeQuestionnaireFields } from "@/lib/server/modules/questionnaires/service/summary";
 
 const ids = {
   questionnaire: "00000000-0000-4000-8000-000000000001",
@@ -86,6 +88,10 @@ function record() {
 }
 
 type TestRecord = Parameters<typeof toPublicQuestionnaireAnalysis>[0];
+
+function repeatResponses<T extends TestRecord>(source: T, times: number): T {
+  return { ...source, responses: Array.from({ length: times }, () => source.responses).flat() };
+}
 
 function withFullAggregates(source: TestRecord) {
   const definition = questionnaireDefinitionSchema.parse(source.definition);
@@ -216,8 +222,9 @@ describe("toPublicQuestionnaireAnalysis", () => {
           average: 1.25,
           discrete: false,
           distribution: [
-            { minimum: 1.1, maximum: 1.25, count: 2 },
-            { minimum: 1.25, maximum: 1.4, count: 2 },
+            { minimum: 1, maximum: 1.2, count: 1 },
+            { minimum: 1.2, maximum: 1.4, count: 2 },
+            { minimum: 1.4, maximum: 1.6, count: 1 },
           ],
         },
         {
@@ -481,7 +488,7 @@ describe("toPublicQuestionnaireAnalysis: Altro and conditional fields", () => {
   });
 
   it("keeps Altro last in the authored order", () => {
-    const analysis = toPublicQuestionnaireAnalysis(otherRecord("definition"));
+    const analysis = toPublicQuestionnaireAnalysis(repeatResponses(otherRecord("definition"), 5));
     const choice = analysis?.fields[0];
 
     expect(choice?.kind === "choice" ? choice.options.map((option) => option.id) : []).toEqual([
@@ -492,7 +499,7 @@ describe("toPublicQuestionnaireAnalysis: Altro and conditional fields", () => {
   });
 
   it("never exposes how many people answered", () => {
-    const analysis = toPublicQuestionnaireAnalysis(otherRecord());
+    const analysis = toPublicQuestionnaireAnalysis(repeatResponses(otherRecord(), 5));
     const serialized = JSON.stringify(analysis);
 
     expect(serialized).not.toMatch(/"(count|responseCount|missingCount|trueCount|falseCount)"/);
@@ -504,9 +511,7 @@ describe("toPublicQuestionnaireAnalysis: Altro and conditional fields", () => {
     expect(analysis?.fields.every((field) => field.hasResponses)).toBe(true);
     expect(analysis?.fields[0]).toMatchObject({
       kind: "choice",
-      options: expect.arrayContaining([
-        expect.objectContaining({ isOther: true, percentage: 66.67 }),
-      ]),
+      options: expect.arrayContaining([expect.objectContaining({ isOther: true, percentage: 67 })]),
     });
   });
 
@@ -524,12 +529,328 @@ describe("toPublicQuestionnaireAnalysis: Altro and conditional fields", () => {
   });
 
   it("adds no Altro option to fields that do not allow it", () => {
-    const analysis = toPublicQuestionnaireAnalysis(record());
+    const analysis = toPublicQuestionnaireAnalysis(repeatResponses(record(), 5));
     const choice = analysis?.fields[0];
 
     expect(
       choice?.kind === "choice" ? choice.options.map((option) => option.id).sort() : [],
     ).toEqual([ids.optionOne, ids.optionTwo].sort());
     expect(JSON.stringify(choice)).not.toContain("isOther");
+  });
+});
+
+describe("public analysis privacy and correctness", () => {
+  const extra = {
+    field: "00000000-0000-4000-8000-000000000031",
+    other: "00000000-0000-4000-8000-000000000032",
+    dontKnow: "00000000-0000-4000-8000-000000000033",
+  };
+
+  function withFields(fields: unknown[], responses: Array<{ answers: unknown }>): TestRecord {
+    const source = record();
+    return {
+      ...source,
+      definition: {
+        ...source.definition,
+        steps: [{ id: "00000000-0000-4000-8000-000000000007", fields }],
+      },
+      responses,
+    };
+  }
+
+  function parseField(field: unknown) {
+    const definition = questionnaireDefinitionSchema.parse(withFields([field], []).definition);
+    const [parsed] = definition.steps[0]!.fields;
+    return parsed!;
+  }
+
+  function answers(fieldId: string, values: unknown[]) {
+    return values.map((value) => ({ answers: { [fieldId]: value } }));
+  }
+
+  const threeOptions = {
+    id: ids.choice,
+    type: "singleChoice",
+    label: "Tre opzioni",
+    publicResults: true,
+    resultsOrder: "definition",
+    options: [
+      { id: ids.optionOne, label: "Uno" },
+      { id: ids.optionTwo, label: "Due" },
+      { id: ids.optionThree, label: "Tre" },
+    ],
+  };
+
+  it("suppresses fields with fewer than ten valid responses", () => {
+    const nine = toPublicQuestionnaireAnalysis(
+      withFields([threeOptions], answers(ids.choice, Array(9).fill(ids.optionOne))),
+    );
+    const ten = toPublicQuestionnaireAnalysis(
+      withFields([threeOptions], answers(ids.choice, Array(10).fill(ids.optionOne))),
+    );
+
+    expect(QUESTIONNAIRE_PUBLIC_MIN_RESPONSES).toBe(10);
+    expect(nine?.fields[0]).toEqual({
+      id: ids.choice,
+      label: "Tre opzioni",
+      description: null,
+      fieldType: "singleChoice",
+      hasResponses: true,
+      kind: "suppressed",
+    });
+    expect(ten?.fields[0]).toMatchObject({ kind: "choice" });
+  });
+
+  it("marks a suppressed field without answers as empty", () => {
+    const analysis = toPublicQuestionnaireAnalysis(withFields([threeOptions], [{ answers: {} }]));
+
+    expect(analysis?.fields[0]).toMatchObject({ kind: "suppressed", hasResponses: false });
+  });
+
+  it("rounds single-choice percentages to whole numbers summing to 100", () => {
+    const analysis = toPublicQuestionnaireAnalysis(
+      withFields(
+        [threeOptions],
+        answers(ids.choice, [
+          ...Array(4).fill(ids.optionOne),
+          ...Array(4).fill(ids.optionTwo),
+          ...Array(3).fill(ids.optionThree),
+        ]),
+      ),
+    );
+    const field = analysis?.fields[0];
+    const percentages = field?.kind === "choice" ? field.options.map((o) => o.percentage) : [];
+
+    expect(percentages).toEqual([37, 36, 27]);
+    expect(percentages.reduce((sum, value) => sum + value, 0)).toBe(100);
+  });
+
+  it("rounds each multiple-choice option independently", () => {
+    const multiple = { ...threeOptions, id: ids.multiple, type: "multipleChoice" };
+    const analysis = toPublicQuestionnaireAnalysis(
+      withFields(
+        [multiple],
+        answers(ids.multiple, [
+          ...Array(7).fill([ids.optionOne, ids.optionTwo]),
+          ...Array(4).fill([ids.optionOne]),
+        ]),
+      ),
+    );
+    const field = analysis?.fields[0];
+
+    expect(field?.kind === "choice" ? field.options.map((o) => o.percentage) : []).toEqual([
+      100, 64, 0,
+    ]);
+  });
+
+  it("uses all valid responses as the base for numbers with alternatives", () => {
+    const integer = {
+      id: extra.field,
+      type: "integer",
+      label: "Quante ore?",
+      publicResults: true,
+      alternatives: [{ id: extra.dontKnow, label: "Non so" }],
+    };
+    const responses = answers(extra.field, [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      extra.dontKnow,
+      extra.dontKnow,
+    ]);
+    const internal = aggregateQuestionnaireAnalysisField(parseField(integer), responses);
+    const publicField = toPublicQuestionnaireAnalysis(withFields([integer], responses))?.fields[0];
+
+    expect(internal).toMatchObject({ kind: "number", responseCount: 10 });
+    const internalTotal =
+      internal?.kind === "number"
+        ? [...internal.distribution, ...(internal.alternatives ?? [])].reduce(
+            (sum, item) => sum + item.percentage,
+            0,
+          )
+        : 0;
+    expect(internalTotal).toBeCloseTo(100);
+    expect(publicField?.kind).toBe("number");
+    if (publicField?.kind !== "number") return;
+    const publicTotal = [...publicField.distribution, ...(publicField.alternatives ?? [])].reduce(
+      (sum, item) => sum + item.percentage,
+      0,
+    );
+    expect(publicTotal).toBe(100);
+    expect(publicField.alternatives).toEqual([
+      { id: extra.dontKnow, label: "Non so", percentage: 20 },
+    ]);
+  });
+
+  it("publishes histogram edges aligned to nice widths, not the exact extremes", () => {
+    const integer = {
+      id: extra.field,
+      type: "integer",
+      label: "Età",
+      publicResults: true,
+      integerVisualization: "histogram",
+    };
+    const responses = answers(extra.field, [23, 27, 31, 34, 38, 42, 45, 51, 58, 67]);
+    const field = toPublicQuestionnaireAnalysis(withFields([integer], responses))?.fields[0];
+    const bucketEdges =
+      field?.kind === "number"
+        ? field.distribution.flatMap((bucket) => [bucket.minimum, bucket.maximum])
+        : [];
+
+    expect(bucketEdges.every((edge) => edge % 10 === 0)).toBe(true);
+    expect(bucketEdges).not.toContain(23);
+    expect(bucketEdges).not.toContain(67);
+  });
+
+  it("computes the hour distribution for day-and-hour datetimes too", () => {
+    const datetime = {
+      id: extra.field,
+      type: "datetime",
+      label: "Quando?",
+      publicResults: true,
+      timeDetail: "dayHour",
+    };
+    const analysis = aggregateQuestionnaireAnalysisField(
+      parseField(datetime),
+      answers(extra.field, ["2025-03-09T23:30:00.000Z", "2025-03-10T10:00:00.000Z"]),
+    );
+
+    expect(analysis).toMatchObject({ kind: "date", timezone: "Europe/Rome" });
+    if (analysis?.kind !== "date") return;
+    expect(analysis.hourDistribution).toHaveLength(24);
+    expect(analysis.hourDistribution?.[0]).toMatchObject({ hour: 0, count: 1 });
+    expect(analysis.hourDistribution?.[11]).toMatchObject({ hour: 11, count: 1 });
+    expect(analysis.distribution).toEqual([
+      expect.objectContaining({ date: "2025-03-10", count: 2 }),
+    ]);
+  });
+
+  it("keeps date-only fields without an hour distribution", () => {
+    const date = { id: extra.field, type: "date", label: "Giorno", publicResults: true };
+    const analysis = aggregateQuestionnaireAnalysisField(
+      parseField(date),
+      answers(extra.field, ["2025-03-09"]),
+    );
+
+    expect(analysis).not.toHaveProperty("hourDistribution");
+    expect(analysis).toMatchObject({
+      distribution: [expect.objectContaining({ date: "2025-03-09" })],
+    });
+  });
+
+  it("counts an empty multiple-choice selection as missing", () => {
+    const multiple = { ...threeOptions, id: ids.multiple, type: "multipleChoice" };
+    const requiredMultiple = { ...multiple, required: true };
+    const responses = answers(ids.multiple, [[], [ids.optionOne]]);
+
+    expect(aggregateQuestionnaireAnalysisField(parseField(multiple), responses)).toMatchObject({
+      responseCount: 1,
+      missingCount: 1,
+      options: expect.arrayContaining([
+        expect.objectContaining({ id: ids.optionOne, count: 1, percentage: 100 }),
+      ]),
+    });
+    expect(
+      aggregateQuestionnaireAnalysisField(parseField(requiredMultiple), responses),
+    ).toMatchObject({ responseCount: 1, missingCount: 1 });
+  });
+
+  it("keeps the CMS summary counts consistent with empty selections", () => {
+    const multiple = { ...threeOptions, id: ids.multiple, type: "multipleChoice" };
+    const definition = questionnaireDefinitionSchema.parse(withFields([multiple], []).definition);
+    const [summary] = summarizeQuestionnaireFields(definition, [
+      { id: ids.optionOne, submittedAt: new Date(), answers: { [ids.multiple]: [] } },
+      { id: ids.optionTwo, submittedAt: new Date(), answers: { [ids.multiple]: [ids.optionOne] } },
+    ]);
+
+    expect(summary).toMatchObject({ answeredCount: 1, missingCount: 1, invalidCount: 0 });
+  });
+});
+
+describe("toPublicQuestionnaireAnalysis: sections", () => {
+  const sectionIds = {
+    work: "00000000-0000-4000-8000-000000000031",
+    private: "00000000-0000-4000-8000-000000000032",
+    untitled: "00000000-0000-4000-8000-000000000033",
+    grid: "00000000-0000-4000-8000-000000000034",
+    rowOne: "00000000-0000-4000-8000-000000000035",
+    rowTwo: "00000000-0000-4000-8000-000000000036",
+    never: "00000000-0000-4000-8000-000000000037",
+    often: "00000000-0000-4000-8000-000000000038",
+  };
+
+  function sectionedRecord() {
+    const source = record();
+    return {
+      ...source,
+      definition: {
+        ...source.definition,
+        steps: [
+          {
+            id: sectionIds.work,
+            title: "Il tuo lavoro",
+            description: "Come lavori oggi",
+            fields: [
+              source.definition.steps[0]!.fields[0]!,
+              {
+                id: sectionIds.grid,
+                type: "grid" as const,
+                label: "Quanto spesso",
+                publicResults: true,
+                rows: [
+                  { id: sectionIds.rowOne, label: "Riga uno" },
+                  { id: sectionIds.rowTwo, label: "Riga due" },
+                ],
+                columns: [
+                  { id: sectionIds.never, label: "Mai" },
+                  { id: sectionIds.often, label: "Spesso" },
+                ],
+              },
+            ],
+          },
+          {
+            id: sectionIds.private,
+            title: "Solo testo",
+            fields: [source.definition.steps[0]!.fields[1]!],
+          },
+          {
+            id: sectionIds.untitled,
+            fields: [source.definition.steps[0]!.fields[2]!],
+          },
+        ],
+      },
+    };
+  }
+
+  it("groups public fields by step, keeping grid rows in their step and dropping empty steps", () => {
+    const analysis = toPublicQuestionnaireAnalysis(sectionedRecord());
+
+    expect(analysis?.sections).toEqual([
+      {
+        id: sectionIds.work,
+        title: "Il tuo lavoro",
+        description: "Come lavori oggi",
+        fieldIds: [ids.choice, sectionIds.rowOne, sectionIds.rowTwo],
+      },
+      { id: sectionIds.untitled, title: null, description: null, fieldIds: [ids.scale] },
+    ]);
+    expect(analysis?.fields.map((field) => field.id)).toEqual([
+      ids.choice,
+      sectionIds.rowOne,
+      sectionIds.rowTwo,
+      ids.scale,
+    ]);
+  });
+
+  it("keeps suppressed fields inside their section", () => {
+    const analysis = toPublicQuestionnaireAnalysis(sectionedRecord());
+
+    expect(analysis?.fields.every((field) => field.kind === "suppressed")).toBe(true);
+    expect(analysis?.sections[0]?.fieldIds).toContain(ids.choice);
   });
 });

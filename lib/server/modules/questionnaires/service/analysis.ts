@@ -3,6 +3,7 @@ import "server-only";
 import { issueTitleStyledSchema } from "@/lib/server/modules/issues/schema";
 import {
   publicQuestionnaireAnalysisDtoSchema,
+  QUESTIONNAIRE_ANALYSIS_TIMEZONE,
   type PublicQuestionnaireAnalysisDto,
 } from "@/lib/server/modules/questionnaires/dto/public";
 import {
@@ -18,6 +19,7 @@ import {
   getQuestionnaireGridRowAnswer,
   toQuestionnaireGridRowFields,
 } from "@/lib/server/modules/questionnaires/schema/grid";
+import { toPublicQuestionnaireAnalysisField } from "@/lib/server/modules/questionnaires/service/public-analysis";
 import {
   calculateMean,
   calculateMedian,
@@ -30,7 +32,10 @@ import {
 } from "@/lib/server/modules/questionnaires/service/statistics";
 import { parseOutput } from "@/lib/server/validation/output";
 
-import type { QuestionnaireField } from "@/lib/server/modules/questionnaires/schema";
+import type {
+  QuestionnaireField,
+  QuestionnaireStep,
+} from "@/lib/server/modules/questionnaires/schema";
 import type { QuestionnaireChoiceAnswerValue } from "@/lib/server/modules/questionnaires/schema/definition";
 
 export type AnalysisResponseRecord = { answers: unknown };
@@ -58,6 +63,10 @@ function getAnswers(value: unknown) {
     : {};
 }
 
+function isMissingAnswer(value: unknown) {
+  return value === undefined || (Array.isArray(value) && value.length === 0);
+}
+
 function parseFieldValues(
   field: QuestionnaireField,
   records: AnalysisResponseRecord[],
@@ -71,14 +80,15 @@ function parseFieldValues(
 
   for (const record of records) {
     const value = getAnswers(record.answers)[field.id];
-    if (value === undefined) {
+    if (isMissingAnswer(value)) {
       missingCount += 1;
       continue;
     }
 
     const result = schema.safeParse(value);
-    if (result.success) values.push(result.data);
-    else invalidCount += 1;
+    if (!result.success) invalidCount += 1;
+    else if (result.data === undefined) missingCount += 1;
+    else values.push(result.data);
   }
 
   return { values, missingCount, invalidCount };
@@ -194,7 +204,7 @@ function aggregateNumber(
   parsed: ParsedFieldValues,
 ) {
   const answers = parsed.values.filter((value): value is number => typeof value === "number");
-  const distribution = createNumericDistribution(field, answers);
+  const distribution = createNumericDistribution(field, answers, parsed.values.length);
   const quartiles = calculateQuartiles(answers);
 
   return {
@@ -226,6 +236,10 @@ function countNumberAlternatives(
   });
 }
 
+function hasHourDetail(timeDetail: "none" | "hourOfDay" | "dayHour") {
+  return timeDetail === "hourOfDay" || timeDetail === "dayHour";
+}
+
 function aggregateDate(
   field: Extract<QuestionnaireField, { type: "date" | "datetime" }>,
   parsed: ParsedFieldValues,
@@ -242,11 +256,11 @@ function aggregateDate(
     temporalType: field.type,
     temporalMeaning: field.temporalMeaning,
     timeDetail: field.timeDetail,
-    timezone: "UTC" as const,
+    timezone: QUESTIONNAIRE_ANALYSIS_TIMEZONE,
     minimum: sorted[0] ?? null,
     maximum: sorted.at(-1) ?? null,
     ...temporal,
-    ...(field.type === "datetime" && field.timeDetail === "hourOfDay"
+    ...(field.type === "datetime" && hasHourDetail(field.timeDetail)
       ? { hourDistribution: createHourlyDistribution(answers) }
       : {}),
   };
@@ -297,15 +311,45 @@ export function aggregateQuestionnaireAnalysisFields(
   );
 }
 
+type PublicAnalysisSection = {
+  id: string;
+  title: string | null;
+  description: string | null;
+  fields: PublicQuestionnaireAnalysisDto["fields"];
+};
+
+function toOptionalCopy(value: string | undefined) {
+  return value ? value : null;
+}
+
+function toPublicAnalysisSection(
+  step: QuestionnaireStep,
+  records: AnalysisResponseRecord[],
+): PublicAnalysisSection {
+  return {
+    id: step.id,
+    title: toOptionalCopy(step.title),
+    description: toOptionalCopy(step.description),
+    fields: step.fields
+      .filter((field) => field.publicResults)
+      .flatMap((field) => aggregateQuestionnaireAnalysisFields(field, records))
+      .map(toPublicQuestionnaireAnalysisField),
+  };
+}
+
+function toSectionReference({ fields, ...section }: PublicAnalysisSection) {
+  return { ...section, fieldIds: fields.map((field) => field.id) };
+}
+
 export function toPublicQuestionnaireAnalysis(
   record: AnalysisRecord,
 ): PublicQuestionnaireAnalysisDto | null {
   if (!record.closedAt) return null;
   const definition = questionnaireDefinitionSchema.parse(record.definition);
-  const fields = definition.steps
-    .flatMap((step) => step.fields)
-    .filter((field) => field.publicResults)
-    .flatMap((field) => aggregateQuestionnaireAnalysisFields(field, record.responses));
+  const sections = definition.steps
+    .map((step) => toPublicAnalysisSection(step, record.responses))
+    .filter((section) => section.fields.length > 0);
+  const fields = sections.flatMap((section) => section.fields);
 
   if (fields.length === 0) return null;
 
@@ -322,6 +366,7 @@ export function toPublicQuestionnaireAnalysis(
       descriptionRich: record.descriptionRich ?? null,
       closedAt: record.closedAt.toISOString(),
       fields,
+      sections: sections.map(toSectionReference),
     },
     publicQuestionnaireAnalysisDtoSchema,
   );

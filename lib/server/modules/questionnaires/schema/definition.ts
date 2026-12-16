@@ -516,8 +516,12 @@ function createChoiceAnswerSchema(field: QuestionnaireChoiceField) {
     );
   if (field.minSelections !== undefined) schema = schema.min(field.minSelections);
   if (field.maxSelections !== undefined) schema = schema.max(field.maxSelections);
-  if (field.required) schema = schema.min(Math.max(field.minSelections ?? 0, 1));
-  return withOptionalRequirement(schema, field.required);
+  if (field.required) return schema.min(Math.max(field.minSelections ?? 0, 1));
+  return z.preprocess(emptySelectionToUndefined, schema.optional());
+}
+
+function emptySelectionToUndefined(value: unknown) {
+  return Array.isArray(value) && value.length === 0 ? undefined : value;
 }
 
 export function createQuestionnaireFieldAnswerSchema(field: QuestionnaireField) {
