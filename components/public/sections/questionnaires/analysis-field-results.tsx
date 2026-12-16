@@ -1,3 +1,4 @@
+import { AnalysisFieldFigures } from "./analysis-field-figures";
 import { AnalysisFieldHeader } from "./analysis-field-header";
 import { getAnalysisFieldAnchorId } from "./analysis-format";
 import { AnalysisTable } from "./analysis-table";
@@ -11,6 +12,7 @@ export function AnalysisFieldResults({ question }: { question: AnalysisSectionQu
       className="grid gap-5 border-t border-foreground/25 py-8 first:border-t-0 first:pt-0 last:pb-0 md:py-10"
     >
       <AnalysisFieldHeader field={question.field} index={question.index} />
+      <AnalysisFieldFigures field={question.field} />
       <AnalysisTable field={question.field} />
     </article>
   );

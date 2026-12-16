@@ -57,13 +57,26 @@ export function calculateQuartiles(values: number[]) {
   return { q1, q3, iqr: q1 === null || q3 === null ? null : roundStatistic(q3 - q1) };
 }
 
-function isDiscreteField(field: QuestionnaireField) {
-  if (field.type === "scale") return true;
-  return field.type === "integer" && field.integerVisualization !== "histogram";
+export const QUESTIONNAIRE_INTEGER_DISCRETE_MAX_VALUES = 12;
+
+export type IntegerVisualization = "discrete" | "histogram";
+
+export function resolveIntegerVisualization(
+  field: { integerVisualization?: IntegerVisualization },
+  values: number[],
+): IntegerVisualization {
+  if (field.integerVisualization) return field.integerVisualization;
+  return new Set(values).size <= QUESTIONNAIRE_INTEGER_DISCRETE_MAX_VALUES
+    ? "discrete"
+    : "histogram";
 }
 
-export function isDiscreteDistribution(field: QuestionnaireField) {
-  return field.type === "scale" || (field.type === "integer" && isDiscreteField(field));
+export function isDiscreteDistribution(
+  field: Extract<QuestionnaireField, { type: "scale" | "integer" | "decimal" }>,
+  values: number[],
+) {
+  if (field.type === "scale") return true;
+  return field.type === "integer" && resolveIntegerVisualization(field, values) === "discrete";
 }
 
 export function createNumericDistribution(
@@ -71,7 +84,7 @@ export function createNumericDistribution(
   values: number[],
   total: number = values.length,
 ): { discrete: boolean; distribution: NumericDistributionBucket[] } {
-  const discrete = isDiscreteDistribution(field);
+  const discrete = isDiscreteDistribution(field, values);
   if (values.length === 0) return { discrete, distribution: [] };
   if (discrete) return { discrete, distribution: createDiscreteBuckets(field, values, total) };
   return {
@@ -223,21 +236,22 @@ function bucketKey(value: string, unit: TemporalBucketUnit) {
   return startOfYear(value);
 }
 
-function selectBucketUnit(dates: string[]): TemporalBucketUnit {
-  const first = new Date(`${dates[0]}T00:00:00.000Z`);
-  const last = new Date(`${dates.at(-1) ?? dates[0]}T00:00:00.000Z`);
-  const spanInDays = (last.getTime() - first.getTime()) / 86_400_000;
-  const years = new Set(dates.map((value) => value.slice(0, 4)));
-  const months = new Set(dates.map((value) => value.slice(0, 7)));
+const BUCKET_UNIT_MAX_SPAN_DAYS: Array<[TemporalBucketUnit, number]> = [
+  ["day", 31],
+  ["week", 183],
+  ["month", 1096],
+  ["quarter", 1826],
+];
 
-  if (years.size === 1) return months.size === 1 ? "day" : "month";
-  if (spanInDays <= 31) return "day";
-  if (spanInDays <= 180) return "week";
+function spanInDays(first: string, last: string) {
+  const start = new Date(`${first}T00:00:00.000Z`).getTime();
+  const end = new Date(`${last}T00:00:00.000Z`).getTime();
+  return Math.round((end - start) / 86_400_000);
+}
 
-  const calendarYearSpan = last.getUTCFullYear() - first.getUTCFullYear() + 1;
-  if (calendarYearSpan >= 5) return "year";
-  if (calendarYearSpan >= 3) return "quarter";
-  return "month";
+export function selectTemporalBucketUnit(dates: string[]): TemporalBucketUnit {
+  const span = spanInDays(dates[0], dates.at(-1) ?? dates[0]);
+  return BUCKET_UNIT_MAX_SPAN_DAYS.find(([, maximum]) => span <= maximum)?.[0] ?? "year";
 }
 
 function createBucketKeys(start: string, end: string, unit: TemporalBucketUnit) {
@@ -267,7 +281,7 @@ export function createTemporalDistribution(
   }
 
   const dates = values.map(dateKey).sort();
-  const bucketUnit = selectBucketUnit(dates);
+  const bucketUnit = selectTemporalBucketUnit(dates);
   const counts = new Map<string, number>();
 
   dates.forEach((value) => {

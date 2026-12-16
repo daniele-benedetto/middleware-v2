@@ -14,12 +14,16 @@ import {
 import {
   getQuestionnaireOtherLabel,
   QUESTIONNAIRE_OTHER_OPTION_ID,
+  resolveQuestionnaireLogic,
 } from "@/lib/server/modules/questionnaires/schema/definition";
 import {
   getQuestionnaireGridRowAnswer,
   toQuestionnaireGridRowFields,
 } from "@/lib/server/modules/questionnaires/schema/grid";
-import { toPublicQuestionnaireAnalysisField } from "@/lib/server/modules/questionnaires/service/public-analysis";
+import {
+  toPublicQuestionnaireAnalysisField,
+  toPublicQuestionnaireGridField,
+} from "@/lib/server/modules/questionnaires/service/public-analysis";
 import {
   calculateMean,
   calculateMedian,
@@ -28,17 +32,26 @@ import {
   createHourlyDistribution,
   createNumericDistribution,
   createTemporalDistribution,
+  resolveIntegerVisualization,
   roundStatistic,
 } from "@/lib/server/modules/questionnaires/service/statistics";
 import { parseOutput } from "@/lib/server/validation/output";
 
 import type {
+  QuestionnaireDefinition,
   QuestionnaireField,
   QuestionnaireStep,
 } from "@/lib/server/modules/questionnaires/schema";
-import type { QuestionnaireChoiceAnswerValue } from "@/lib/server/modules/questionnaires/schema/definition";
+import type {
+  ChoiceResultsOrder,
+  QuestionnaireChoiceAnswerValue,
+  QuestionnaireGridField,
+} from "@/lib/server/modules/questionnaires/schema/definition";
 
-export type AnalysisResponseRecord = { answers: unknown };
+export type AnalysisResponseRecord = {
+  answers: unknown;
+  hiddenOptionIds?: ReadonlySet<string>;
+};
 
 type AnalysisRecord = {
   id: string;
@@ -53,6 +66,7 @@ type AnalysisRecord = {
 
 type ParsedFieldValues = {
   values: unknown[];
+  hiddenOptionSets: Array<ReadonlySet<string> | undefined>;
   missingCount: number;
   invalidCount: number;
 };
@@ -72,9 +86,12 @@ function parseFieldValues(
   records: AnalysisResponseRecord[],
 ): ParsedFieldValues {
   const schema = createQuestionnaireFieldAnswerSchema(field);
-  if (!schema) return { values: [], missingCount: records.length, invalidCount: 0 };
+  if (!schema) {
+    return { values: [], hiddenOptionSets: [], missingCount: records.length, invalidCount: 0 };
+  }
 
   const values: unknown[] = [];
+  const hiddenOptionSets: Array<ReadonlySet<string> | undefined> = [];
   let missingCount = 0;
   let invalidCount = 0;
 
@@ -88,10 +105,13 @@ function parseFieldValues(
     const result = schema.safeParse(value);
     if (!result.success) invalidCount += 1;
     else if (result.data === undefined) missingCount += 1;
-    else values.push(result.data);
+    else {
+      values.push(result.data);
+      hiddenOptionSets.push(record.hiddenOptionIds);
+    }
   }
 
-  return { values, missingCount, invalidCount };
+  return { values, hiddenOptionSets, missingCount, invalidCount };
 }
 
 const ANALYSIS_FIELD_TYPES = [
@@ -145,12 +165,26 @@ function aggregateBoolean(
   };
 }
 
-function aggregateChoice(
-  field: Extract<QuestionnaireField, { type: "singleChoice" | "multipleChoice" }>,
-  parsed: ParsedFieldValues,
-) {
+type ChoiceField = Extract<QuestionnaireField, { type: "singleChoice" | "multipleChoice" }>;
+
+type SourceChoiceOption = {
+  id: string;
+  label: string;
+  isOther?: true;
+  pinnedLast: boolean;
+  conditional: boolean;
+};
+
+type CountedChoiceOption = SourceChoiceOption & {
+  count: number;
+  baseCount: number;
+  share: number;
+  definitionIndex: number;
+};
+
+function countChoiceSelections(field: ChoiceField, values: unknown[]) {
   const counts = new Map(field.options.map((option) => [option.id, 0]));
-  for (const value of parsed.values) {
+  for (const value of values) {
     const selected = (
       field.type === "multipleChoice" ? value : [value]
     ) as QuestionnaireChoiceAnswerValue[];
@@ -159,36 +193,83 @@ function aggregateChoice(
       counts.set(optionId, (counts.get(optionId) ?? 0) + 1);
     }
   }
+  return counts;
+}
 
-  const sourceOptions = [
-    ...field.options.map((option) => ({ id: option.id, label: option.label })),
+function listSourceChoiceOptions(field: ChoiceField): SourceChoiceOption[] {
+  return [
+    ...field.options.map((option) => ({
+      id: option.id,
+      label: option.label,
+      pinnedLast: option.exclusive === true,
+      conditional: option.visibleWhen !== undefined,
+    })),
     ...(field.allowOther
       ? [
           {
             id: QUESTIONNAIRE_OTHER_OPTION_ID,
             label: getQuestionnaireOtherLabel(field),
             isOther: true as const,
+            pinnedLast: true,
+            conditional: false,
           },
         ]
       : []),
   ];
-  const counted = sourceOptions.map((option, index) => ({
-    ...option,
-    count: counts.get(option.id) ?? 0,
-    percentage: calculatePercentage(counts.get(option.id) ?? 0, parsed.values.length),
-    definitionIndex: index,
-  }));
-  const byFrequency = [...counted].sort(
-    (left, right) => right.count - left.count || left.definitionIndex - right.definitionIndex,
+}
+
+function countOptionOffers(optionId: string, parsed: ParsedFieldValues) {
+  return parsed.hiddenOptionSets.filter((hidden) => !hidden?.has(optionId)).length;
+}
+
+function compareByShare(left: CountedChoiceOption, right: CountedChoiceOption) {
+  return right.share - left.share || left.definitionIndex - right.definitionIndex;
+}
+
+function compareByDefinition(left: CountedChoiceOption, right: CountedChoiceOption) {
+  return left.definitionIndex - right.definitionIndex;
+}
+
+function sortChoiceOptions<T extends CountedChoiceOption>(
+  options: T[],
+  resultsOrder: ChoiceResultsOrder,
+): T[] {
+  const compare = resultsOrder === "definition" ? compareByDefinition : compareByShare;
+  const ranked = options.filter((option) => !option.pinnedLast).sort(compare);
+  const pinned = options.filter((option) => option.pinnedLast).sort(compareByDefinition);
+  return [...ranked, ...pinned];
+}
+
+function aggregateChoice(field: ChoiceField, parsed: ParsedFieldValues) {
+  const counts = countChoiceSelections(field, parsed.values);
+  const counted: CountedChoiceOption[] = listSourceChoiceOptions(field).map(
+    (option, definitionIndex) => {
+      const count = counts.get(option.id) ?? 0;
+      const baseCount = option.conditional
+        ? countOptionOffers(option.id, parsed)
+        : parsed.values.length;
+      return {
+        ...option,
+        count,
+        baseCount,
+        share: baseCount === 0 ? 0 : count / baseCount,
+        definitionIndex,
+      };
+    },
   );
-  const rankByOptionId = new Map(byFrequency.map((option, index) => [option.id, index + 1]));
+  const rankByOptionId = new Map(
+    [...counted].sort(compareByShare).map((option, index) => [option.id, index + 1]),
+  );
   const resultsOrder = field.resultsOrder ?? "frequency";
-  const options = (resultsOrder === "definition" ? counted : byFrequency).map(
-    ({ definitionIndex: _definitionIndex, ...option }) => ({
-      ...option,
-      rank: rankByOptionId.get(option.id) ?? 1,
-    }),
-  );
+  const options = sortChoiceOptions(counted, resultsOrder).map((option) => ({
+    id: option.id,
+    label: option.label,
+    count: option.count,
+    percentage: calculatePercentage(option.count, option.baseCount),
+    rank: rankByOptionId.get(option.id) ?? 1,
+    ...(option.isOther ? { isOther: true as const } : {}),
+    ...(option.conditional ? { conditional: true as const, baseCount: option.baseCount } : {}),
+  }));
 
   return {
     ...createBase(field, parsed),
@@ -212,8 +293,9 @@ function aggregateNumber(
     kind: "number" as const,
     numericType: field.type,
     ...(field.type === "integer"
-      ? { integerVisualization: field.integerVisualization ?? ("discrete" as const) }
+      ? { integerVisualization: resolveIntegerVisualization(field, answers) }
       : {}),
+    ...(field.type === "scale" ? toScaleLabels(field) : {}),
     minimum: answers.length ? roundStatistic(Math.min(...answers)) : null,
     maximum: answers.length ? roundStatistic(Math.max(...answers)) : null,
     average: calculateMean(answers),
@@ -223,6 +305,13 @@ function aggregateNumber(
     ...(field.type !== "scale" && field.alternatives?.length
       ? { alternatives: countNumberAlternatives(field.alternatives, parsed.values) }
       : {}),
+  };
+}
+
+function toScaleLabels(field: Extract<QuestionnaireField, { type: "scale" }>) {
+  return {
+    ...(field.minLabel ? { minLabel: field.minLabel } : {}),
+    ...(field.maxLabel ? { maxLabel: field.maxLabel } : {}),
   };
 }
 
@@ -295,20 +384,46 @@ function toGridRowRecords(
   });
 }
 
-export function aggregateQuestionnaireAnalysisFields(
-  field: QuestionnaireField,
-  records: AnalysisResponseRecord[],
-) {
-  if (field.type !== "grid") {
-    const analysis = aggregateQuestionnaireAnalysisField(field, records);
-    return analysis ? [analysis] : [];
-  }
+function aggregateGridRows(field: QuestionnaireGridField, records: AnalysisResponseRecord[]) {
   return toQuestionnaireGridRowFields(field).map((rowField) =>
     aggregateChoice(
       rowField,
       parseFieldValues(rowField, toGridRowRecords(field.id, rowField.id, records)),
     ),
   );
+}
+
+function toPublicSectionFields(
+  field: QuestionnaireField,
+  records: AnalysisResponseRecord[],
+): PublicQuestionnaireAnalysisDto["fields"] {
+  if (field.type === "grid") {
+    return [toPublicQuestionnaireGridField(field, aggregateGridRows(field, records))];
+  }
+  const analysis = aggregateQuestionnaireAnalysisField(field, records);
+  return analysis ? [toPublicQuestionnaireAnalysisField(analysis)] : [];
+}
+
+function hasConditionalOptions(definition: QuestionnaireDefinition) {
+  return definition.steps.some((step) =>
+    step.fields.some(
+      (field) =>
+        (field.type === "singleChoice" || field.type === "multipleChoice") &&
+        field.options.some((option) => option.visibleWhen !== undefined),
+    ),
+  );
+}
+
+export function withQuestionnaireOptionVisibility<T extends AnalysisResponseRecord>(
+  definition: QuestionnaireDefinition,
+  records: T[],
+): T[] {
+  if (!hasConditionalOptions(definition)) return records;
+  return records.map((record) => ({
+    ...record,
+    hiddenOptionIds: resolveQuestionnaireLogic(definition, getAnswers(record.answers))
+      .hiddenOptionIds,
+  }));
 }
 
 type PublicAnalysisSection = {
@@ -332,8 +447,7 @@ function toPublicAnalysisSection(
     description: toOptionalCopy(step.description),
     fields: step.fields
       .filter((field) => field.publicResults)
-      .flatMap((field) => aggregateQuestionnaireAnalysisFields(field, records))
-      .map(toPublicQuestionnaireAnalysisField),
+      .flatMap((field) => toPublicSectionFields(field, records)),
   };
 }
 
@@ -346,8 +460,9 @@ export function toPublicQuestionnaireAnalysis(
 ): PublicQuestionnaireAnalysisDto | null {
   if (!record.closedAt) return null;
   const definition = questionnaireDefinitionSchema.parse(record.definition);
+  const responses = withQuestionnaireOptionVisibility(definition, record.responses);
   const sections = definition.steps
-    .map((step) => toPublicAnalysisSection(step, record.responses))
+    .map((step) => toPublicAnalysisSection(step, responses))
     .filter((section) => section.fields.length > 0);
   const fields = sections.flatMap((section) => section.fields);
 

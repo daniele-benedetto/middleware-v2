@@ -163,32 +163,63 @@ const responses = [
 ];
 
 describe("grid results", () => {
-  it("analyses each row as a single choice in definition order", () => {
-    const analysis = toPublicQuestionnaireAnalysis({
+  function closedRecord(records: Array<{ answers: unknown }>) {
+    return {
       id: ids.questionnaire,
       title: "Chiuso",
       descriptionRich: null,
       closedAt: new Date("2026-09-08T10:00:00.000Z"),
       definition: definition(),
-      responses: Array.from({ length: 5 }, () => responses).flat(),
+      responses: records,
+    };
+  }
+
+  it("publishes the grid once, with rows and columns in definition order", () => {
+    const analysis = toPublicQuestionnaireAnalysis(
+      closedRecord(Array.from({ length: 5 }, () => responses).flat()),
+    );
+    expect(analysis?.fields).toHaveLength(1);
+    expect(analysis?.sections[0]?.fieldIds).toEqual([ids.grid]);
+    expect(analysis?.fields[0]).toEqual({
+      id: ids.grid,
+      label: "Quanto spesso hai bisogno di",
+      description: null,
+      fieldType: "grid",
+      hasResponses: true,
+      kind: "grid",
+      columns: [
+        { id: ids.never, label: "Mai" },
+        { id: ids.often, label: "Spesso" },
+      ],
+      rows: [
+        { id: ids.rowOne, label: "Gestire tensioni", percentages: [50, 50] },
+        { id: ids.rowTwo, label: "Gestire emozioni", percentages: [0, 100] },
+      ],
     });
-    expect(analysis?.fields).toHaveLength(2);
+  });
+
+  it("suppresses only the rows with fewer than ten answers", () => {
+    const partial = { answers: { [ids.grid]: { [ids.rowOne]: ids.never } } };
+    const analysis = toPublicQuestionnaireAnalysis(
+      closedRecord([
+        ...Array.from({ length: 3 }, () => responses).flat(),
+        ...Array.from({ length: 4 }, () => partial),
+      ]),
+    );
+    const grid = analysis?.fields[0];
+    expect(grid?.kind === "grid" ? grid.rows.map((row) => row.percentages) : []).toEqual([
+      [70, 30],
+      null,
+    ]);
+  });
+
+  it("suppresses the whole grid when every row is under the threshold", () => {
+    const analysis = toPublicQuestionnaireAnalysis(closedRecord(responses));
     expect(analysis?.fields[0]).toMatchObject({
-      id: ids.rowOne,
-      kind: "choice",
-      label: "Quanto spesso hai bisogno di — Gestire tensioni",
-      resultsOrder: "definition",
-      options: [
-        { id: ids.never, percentage: 50 },
-        { id: ids.often, percentage: 50 },
-      ],
-    });
-    expect(analysis?.fields[1]).toMatchObject({
-      id: ids.rowTwo,
-      options: [
-        { id: ids.never, percentage: 0 },
-        { id: ids.often, percentage: 100 },
-      ],
+      id: ids.grid,
+      kind: "suppressed",
+      fieldType: "grid",
+      hasResponses: true,
     });
   });
 

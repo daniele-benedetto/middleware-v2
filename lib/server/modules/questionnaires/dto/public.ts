@@ -106,6 +106,7 @@ const analysisFieldTypeSchema = z.enum([
   "decimal",
   "date",
   "datetime",
+  "grid",
 ]);
 const countSchema = z.number().int().nonnegative();
 const percentageSchema = z.number().nonnegative();
@@ -122,12 +123,20 @@ const analysisFieldCountsSchema = z.object({
   missingCount: countSchema,
 });
 
-const publicChoiceOptionSchema = z.object({
+const choiceOptionBaseSchema = z.object({
   id: z.string().uuid(),
   label: z.string(),
-  percentage: percentageSchema,
   rank: z.number().int().positive(),
   isOther: z.literal(true).optional(),
+  conditional: z.literal(true).optional(),
+});
+const publicChoiceOptionSchema = choiceOptionBaseSchema.extend({
+  percentage: percentageSchema.nullable(),
+});
+const analysisChoiceOptionSchema = choiceOptionBaseSchema.extend({
+  percentage: percentageSchema,
+  count: countSchema,
+  baseCount: countSchema.optional(),
 });
 const publicAnalysisChoiceFieldSchema = publicAnalysisFieldBaseSchema.extend({
   kind: z.literal("choice"),
@@ -137,7 +146,7 @@ const publicAnalysisChoiceFieldSchema = publicAnalysisFieldBaseSchema.extend({
 });
 const analysisChoiceFieldSchema = publicAnalysisChoiceFieldSchema
   .extend(analysisFieldCountsSchema.shape)
-  .extend({ options: z.array(publicChoiceOptionSchema.extend({ count: countSchema })) });
+  .extend({ options: z.array(analysisChoiceOptionSchema) });
 
 const publicAnalysisBooleanFieldSchema = publicAnalysisFieldBaseSchema.extend({
   kind: z.literal("boolean"),
@@ -165,6 +174,10 @@ const publicAnalysisNumberFieldSchema = publicAnalysisFieldBaseSchema.extend({
   numericType: z.enum(["scale", "integer", "decimal"]),
   average: z.number().nullable(),
   median: z.number().nullable(),
+  q1: z.number().nullable(),
+  q3: z.number().nullable(),
+  minLabel: z.string().optional(),
+  maxLabel: z.string().optional(),
   distribution: z.array(publicNumericBucketSchema),
   discrete: z.boolean(),
   alternatives: z.array(publicNumberAlternativeSchema).optional(),
@@ -175,8 +188,6 @@ const analysisNumberFieldSchema = publicAnalysisNumberFieldSchema
     integerVisualization: z.enum(["discrete", "histogram"]).optional(),
     minimum: z.number().nullable(),
     maximum: z.number().nullable(),
-    q1: z.number().nullable(),
-    q3: z.number().nullable(),
     iqr: z.number().nullable(),
     distribution: z.array(publicNumericBucketSchema.extend({ count: countSchema })),
     alternatives: z.array(publicNumberAlternativeSchema.extend({ count: countSchema })).optional(),
@@ -195,6 +206,7 @@ const publicHourBucketSchema = z.object({
 const publicAnalysisDateFieldSchema = publicAnalysisFieldBaseSchema.extend({
   kind: z.literal("date"),
   temporalType: z.enum(["date", "datetime"]),
+  temporalMeaning: z.enum(["distribution", "event"]),
   timeDetail: z.enum(["none", "hourOfDay", "dayHour"]),
   bucketUnit: z.enum(["day", "week", "month", "quarter", "year"]),
   distribution: z.array(publicDateBucketSchema),
@@ -203,7 +215,6 @@ const publicAnalysisDateFieldSchema = publicAnalysisFieldBaseSchema.extend({
 const analysisDateFieldSchema = publicAnalysisDateFieldSchema
   .extend(analysisFieldCountsSchema.shape)
   .extend({
-    temporalMeaning: z.enum(["distribution", "event"]),
     timezone: z.literal(QUESTIONNAIRE_ANALYSIS_TIMEZONE),
     minimum: z.string().nullable(),
     maximum: z.string().nullable(),
@@ -211,6 +222,19 @@ const analysisDateFieldSchema = publicAnalysisDateFieldSchema
     distribution: z.array(publicDateBucketSchema.extend({ count: countSchema })),
     hourDistribution: z.array(publicHourBucketSchema.extend({ count: countSchema })).optional(),
   });
+
+const publicGridItemSchema = z.object({
+  id: z.string().uuid(),
+  label: z.string(),
+});
+const publicGridRowSchema = publicGridItemSchema.extend({
+  percentages: z.array(percentageSchema).nullable(),
+});
+const publicAnalysisGridFieldSchema = publicAnalysisFieldBaseSchema.extend({
+  kind: z.literal("grid"),
+  columns: z.array(publicGridItemSchema),
+  rows: z.array(publicGridRowSchema),
+});
 
 const publicAnalysisSuppressedFieldSchema = publicAnalysisFieldBaseSchema.extend({
   kind: z.literal("suppressed"),
@@ -228,6 +252,7 @@ export const publicQuestionnaireAnalysisFieldDtoSchema = z.discriminatedUnion("k
   publicAnalysisBooleanFieldSchema,
   publicAnalysisNumberFieldSchema,
   publicAnalysisDateFieldSchema,
+  publicAnalysisGridFieldSchema,
   publicAnalysisSuppressedFieldSchema,
 ]);
 

@@ -79,4 +79,33 @@ describe("buildAnalysisSections", () => {
 
     expect(sections.map((section) => [section.index, section.title])).toEqual([[0, "Sezione 1"]]);
   });
+
+  it("keeps a grid as a single question in its section", () => {
+    const grid: AnalysisField = {
+      id: "00000000-0000-4000-8000-000000000020",
+      label: "Quanto spesso",
+      description: null,
+      fieldType: "grid",
+      hasResponses: true,
+      kind: "grid",
+      columns: [{ id: "00000000-0000-4000-8000-000000000021", label: "Mai" }],
+      rows: [{ id: "00000000-0000-4000-8000-000000000022", label: "Riga", percentages: [100] }],
+    };
+    const sections = buildAnalysisSections({
+      fields: [first, grid],
+      sections: [
+        {
+          id: "00000000-0000-4000-8000-000000000010",
+          title: "Lavoro",
+          description: null,
+          fieldIds: [first.id, grid.id],
+        },
+      ],
+    });
+
+    expect(sections[0]?.questions.map((question) => question.field.id)).toEqual([
+      first.id,
+      grid.id,
+    ]);
+  });
 });

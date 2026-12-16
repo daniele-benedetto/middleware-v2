@@ -5,7 +5,10 @@ import {
   createHourlyDistribution,
   createNumericDistribution,
   createTemporalDistribution,
+  QUESTIONNAIRE_INTEGER_DISCRETE_MAX_VALUES,
+  resolveIntegerVisualization,
   roundWholePercentage,
+  selectTemporalBucketUnit,
 } from "@/lib/server/modules/questionnaires/service/statistics";
 
 const ids = {
@@ -162,7 +165,7 @@ describe("questionnaire statistics", () => {
   it("fills event gaps and uses annual buckets for long ranges", () => {
     const eventDistribution = createTemporalDistribution(["2026-01-01", "2026-01-03"], "event");
     const annualDistribution = createTemporalDistribution(
-      ["2020-01-01", "2024-01-01"],
+      ["2018-01-01", "2024-01-01"],
       "distribution",
     );
 
@@ -191,5 +194,50 @@ describe("questionnaire statistics", () => {
     expect(distribution).toHaveLength(24);
     expect(distribution[1]).toMatchObject({ hour: 1, count: 1, percentage: 50 });
     expect(distribution[5]).toMatchObject({ hour: 5, count: 1, percentage: 50 });
+  });
+
+  it("selects the temporal bucket unit by span in days only", () => {
+    expect(selectTemporalBucketUnit(["2025-01-31", "2025-02-02"])).toBe("day");
+    expect(selectTemporalBucketUnit(["2025-12-20", "2026-01-10"])).toBe("day");
+    expect(selectTemporalBucketUnit(["2025-01-01", "2025-02-01"])).toBe("day");
+    expect(selectTemporalBucketUnit(["2025-01-01", "2025-02-02"])).toBe("week");
+    expect(selectTemporalBucketUnit(["2025-01-01", "2025-07-01"])).toBe("week");
+    expect(selectTemporalBucketUnit(["2025-01-01", "2025-09-01"])).toBe("month");
+    expect(selectTemporalBucketUnit(["2025-01-01", "2027-12-31"])).toBe("month");
+    expect(selectTemporalBucketUnit(["2025-01-01", "2029-06-30"])).toBe("quarter");
+    expect(selectTemporalBucketUnit(["2015-01-01", "2025-01-01"])).toBe("year");
+  });
+
+  it("buckets a short range across months by day", () => {
+    const distribution = createTemporalDistribution(["2025-01-31", "2025-02-01", "2025-02-02"]);
+
+    expect(distribution.bucketUnit).toBe("day");
+    expect(distribution.distribution.map((bucket) => bucket.date)).toEqual([
+      "2025-01-31",
+      "2025-02-01",
+      "2025-02-02",
+    ]);
+  });
+
+  it("picks the integer visualization from the distinct observed values unless set", () => {
+    const twelve = Array.from({ length: QUESTIONNAIRE_INTEGER_DISCRETE_MAX_VALUES }, (_, i) => i);
+    const thirteen = [...twelve, 99];
+
+    expect(resolveIntegerVisualization({}, [...twelve, ...twelve])).toBe("discrete");
+    expect(resolveIntegerVisualization({}, thirteen)).toBe("histogram");
+    expect(resolveIntegerVisualization({ integerVisualization: "discrete" }, thirteen)).toBe(
+      "discrete",
+    );
+    expect(resolveIntegerVisualization({ integerVisualization: "histogram" }, [1, 1])).toBe(
+      "histogram",
+    );
+  });
+
+  it("uses discrete buckets for an integer field without an explicit visualization", () => {
+    const { integerVisualization: _unset, ...field } = numericField("integer");
+    const result = createNumericDistribution(field, [1, 2, 2, 3]);
+
+    expect(result.discrete).toBe(true);
+    expect(result.distribution.map((bucket) => bucket.minimum)).toEqual([1, 2, 3]);
   });
 });

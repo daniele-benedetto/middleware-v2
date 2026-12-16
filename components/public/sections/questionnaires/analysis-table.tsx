@@ -1,173 +1,37 @@
 import { i18n } from "@/lib/i18n/public";
 import { cn } from "@/lib/utils";
 
-import {
-  formatAnalysisBucket,
-  formatAnalysisNumber,
-  formatAnalysisPercentage,
-} from "./analysis-number-format";
+import { AnalysisColumnChart } from "./analysis-column-chart";
+import { AnalysisGridResults } from "./analysis-grid-results";
+import { formatAnalysisNumber, formatAnalysisPercentage } from "./analysis-number-format";
+import { AnalysisRampLegend, AnalysisStackedBar } from "./analysis-stacked-bar";
+import { buildAnalysisTableSections } from "./analysis-table-rows";
 
 import type { AnalysisTableField } from "./analysis-field";
-
-type ReportedField = Exclude<AnalysisTableField, { kind: "suppressed" }>;
-type DateField = Extract<ReportedField, { kind: "date" }>;
-type NumberField = Extract<ReportedField, { kind: "number" }>;
-
-type TableRow = {
-  key: string;
-  label: string;
-  count?: number;
-  percentage: number;
-};
-
-type TableSection = {
-  key: string;
-  caption: string;
-  rowHeader: string;
-  rows: TableRow[];
-};
+import type {
+  AnalysisTableRow,
+  AnalysisTableSection,
+  ReportedAnalysisField,
+} from "./analysis-table-rows";
+import type { ReactNode } from "react";
 
 const strings = i18n.public.questionnaireAnalysis;
 
-function readCount(value: object): number | undefined {
-  return "count" in value && typeof value.count === "number" ? value.count : undefined;
-}
-
-function readResponseCount(field: ReportedField): number | undefined {
+function readResponseCount(field: ReportedAnalysisField): number | undefined {
   return "responseCount" in field ? field.responseCount : undefined;
-}
-
-function formatDateBucket(value: string, field: DateField) {
-  const date = new Date(`${value}T00:00:00.000Z`);
-  if (Number.isNaN(date.getTime())) return value;
-  if (field.bucketUnit === "quarter") {
-    return `T${Math.floor(date.getUTCMonth() / 3) + 1} ${date.getUTCFullYear()}`;
-  }
-  const timeZone = "UTC";
-  const options: Intl.DateTimeFormatOptions =
-    field.bucketUnit === "year"
-      ? { year: "numeric", timeZone }
-      : field.bucketUnit === "month"
-        ? { month: "long", year: "numeric", timeZone }
-        : { day: "numeric", month: "short", year: "numeric", timeZone };
-  return new Intl.DateTimeFormat("it-IT", options).format(date);
-}
-
-function periodRows(field: DateField): TableRow[] {
-  return field.distribution.map((bucket) => ({
-    key: bucket.start,
-    label: formatDateBucket(bucket.date, field),
-    count: readCount(bucket),
-    percentage: bucket.percentage,
-  }));
-}
-
-function hourRows(field: DateField): TableRow[] {
-  return (field.hourDistribution ?? []).map((item) => ({
-    key: String(item.hour),
-    label: `${String(item.hour).padStart(2, "0")}:00`,
-    count: readCount(item),
-    percentage: item.percentage,
-  }));
-}
-
-function numberRows(field: NumberField): TableRow[] {
-  const buckets = field.distribution.map((bucket) => ({
-    key: `${bucket.minimum}-${bucket.maximum}`,
-    label: formatAnalysisBucket(bucket, field),
-    count: readCount(bucket),
-    percentage: bucket.percentage,
-  }));
-  const alternatives = (field.alternatives ?? []).map((alternative) => ({
-    key: alternative.id,
-    label: alternative.label,
-    count: readCount(alternative),
-    percentage: alternative.percentage,
-  }));
-  return [...buckets, ...alternatives];
-}
-
-function booleanRows(field: Extract<ReportedField, { kind: "boolean" }>): TableRow[] {
-  const counts = "trueCount" in field ? { true: field.trueCount, false: field.falseCount } : null;
-  return [
-    {
-      key: "true",
-      label: field.trueLabel,
-      count: counts?.true,
-      percentage: field.truePercentage,
-    },
-    {
-      key: "false",
-      label: field.falseLabel,
-      count: counts?.false,
-      percentage: field.falsePercentage,
-    },
-  ];
-}
-
-function buildSections(field: ReportedField): TableSection[] {
-  const caption = strings.tableCaption(field.label);
-
-  if (field.kind === "choice") {
-    return [
-      {
-        key: "options",
-        caption,
-        rowHeader: strings.answer,
-        rows: field.options.map((option) => ({
-          key: option.id,
-          label: option.label,
-          count: readCount(option),
-          percentage: option.percentage,
-        })),
-      },
-    ];
-  }
-
-  if (field.kind === "boolean") {
-    return [{ key: "boolean", caption, rowHeader: strings.answer, rows: booleanRows(field) }];
-  }
-
-  if (field.kind === "number") {
-    return [
-      {
-        key: "distribution",
-        caption,
-        rowHeader: field.discrete ? strings.value : strings.interval,
-        rows: numberRows(field),
-      },
-    ];
-  }
-
-  const periods: TableSection = {
-    key: "periods",
-    caption,
-    rowHeader: strings.period,
-    rows: periodRows(field),
-  };
-  const hours: TableSection = {
-    key: "hours",
-    caption: strings.hourTableCaption(field.label),
-    rowHeader: strings.hour,
-    rows: hourRows(field),
-  };
-
-  if (field.timeDetail === "hourOfDay") return [hours];
-  if (field.timeDetail === "dayHour" && hours.rows.length > 0) return [periods, hours];
-  return [periods];
 }
 
 const headerCellClass =
   "border-b border-foreground px-3 py-2 font-ui text-[11px] font-bold tracking-[0.03em] uppercase first:pl-0 last:pr-0";
 const bodyCellClass =
-  "border-b border-foreground/15 px-3 py-3 first:pl-0 last:pr-0 group-last:border-b-0";
+  "border-b border-foreground/15 px-3 first:pl-0 last:pr-0 group-last:border-b-0";
 
 function clampPercentage(percentage: number) {
   return Math.min(100, Math.max(0, percentage));
 }
 
-function findLeadingPercentage(rows: TableRow[]) {
-  return Math.max(0, ...rows.map((row) => row.percentage));
+function findLeadingPercentage(rows: AnalysisTableRow[]) {
+  return Math.max(0, ...rows.map((row) => row.percentage ?? 0));
 }
 
 function PercentageBar({ percentage, leading }: { percentage: number; leading: boolean }) {
@@ -181,8 +45,39 @@ function PercentageBar({ percentage, leading }: { percentage: number; leading: b
   );
 }
 
-function DataTable({ section, responseCount }: { section: TableSection; responseCount?: number }) {
+function PercentageValue({ percentage }: { percentage: number | null }) {
+  if (percentage !== null) return formatAnalysisPercentage(percentage);
+  return (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">{strings.hiddenPercentage}</span>
+    </>
+  );
+}
+
+function RowLabel({ row, bar }: { row: AnalysisTableRow; bar: ReactNode }) {
+  return (
+    <>
+      <span className="block leading-[1.3]">
+        {row.label}
+        {row.note ? (
+          <span className="ml-2 font-ui text-[12px] font-normal text-muted">{row.note}</span>
+        ) : null}
+      </span>
+      {bar}
+    </>
+  );
+}
+
+function DataTable({
+  section,
+  responseCount,
+}: {
+  section: AnalysisTableSection;
+  responseCount?: number;
+}) {
   const showCounts = responseCount !== undefined;
+  const showBars = section.chart === undefined;
   const leadingPercentage = findLeadingPercentage(section.rows);
 
   return (
@@ -206,12 +101,18 @@ function DataTable({ section, responseCount }: { section: TableSection; response
         </thead>
         <tbody>
           {section.rows.map((row) => (
-            <tr key={row.key} className="group">
+            <tr key={row.key} className={cn("group", showBars ? "*:py-3" : "*:py-2")}>
               <th scope="row" className={cn(bodyCellClass, "text-left align-bottom font-bold")}>
-                <span className="block leading-[1.3]">{row.label}</span>
-                <PercentageBar
-                  percentage={row.percentage}
-                  leading={row.percentage > 0 && row.percentage === leadingPercentage}
+                <RowLabel
+                  row={row}
+                  bar={
+                    showBars && row.percentage !== null ? (
+                      <PercentageBar
+                        percentage={row.percentage}
+                        leading={row.percentage > 0 && row.percentage === leadingPercentage}
+                      />
+                    ) : null
+                  }
                 />
               </th>
               {showCounts ? (
@@ -222,10 +123,11 @@ function DataTable({ section, responseCount }: { section: TableSection; response
               <td
                 className={cn(
                   bodyCellClass,
-                  "w-px min-w-16 text-right align-bottom font-heading text-[18px] leading-none font-black whitespace-nowrap tabular-nums sm:text-[20px]",
+                  "w-px min-w-16 text-right align-bottom font-heading leading-none font-black whitespace-nowrap tabular-nums",
+                  showBars ? "text-[18px] sm:text-[20px]" : "text-[16px] sm:text-[17px]",
                 )}
               >
-                {formatAnalysisPercentage(row.percentage)}
+                <PercentageValue percentage={row.percentage} />
               </td>
             </tr>
           ))}
@@ -248,6 +150,37 @@ function DataTable({ section, responseCount }: { section: TableSection; response
   );
 }
 
+function SectionChart({ section }: { section: AnalysisTableSection }) {
+  if (section.chart === "columns") {
+    return (
+      <AnalysisColumnChart
+        columns={section.rows.map((row) => ({
+          key: row.key,
+          axisLabel: row.axisLabel ?? row.label,
+          percentage: row.percentage ?? 0,
+        }))}
+      />
+    );
+  }
+  if (section.chart === "stacked") {
+    return (
+      <div className="grid gap-3">
+        <AnalysisStackedBar
+          segments={section.rows.map((row) => ({
+            key: row.key,
+            percentage: row.percentage ?? 0,
+          }))}
+        />
+        <AnalysisRampLegend
+          spread
+          items={section.rows.map((row) => ({ key: row.key, label: row.label, note: row.note }))}
+        />
+      </div>
+    );
+  }
+  return null;
+}
+
 function AnalysisNotice({ message }: { message: string }) {
   return (
     <p className="border-l-(length:--interactive-rail-width) border-foreground/25 py-1 pl-4 font-editorial text-[17px] text-muted">
@@ -259,11 +192,15 @@ function AnalysisNotice({ message }: { message: string }) {
 export function AnalysisTable({ field }: { field: AnalysisTableField }) {
   if (!field.hasResponses) return <AnalysisNotice message={strings.emptyResults} />;
   if (field.kind === "suppressed") return <AnalysisNotice message={strings.suppressedResults} />;
+  if (field.kind === "grid") return <AnalysisGridResults field={field} />;
 
   return (
     <div className="grid gap-8">
-      {buildSections(field).map((section) => (
-        <DataTable key={section.key} section={section} responseCount={readResponseCount(field)} />
+      {buildAnalysisTableSections(field).map((section) => (
+        <div key={section.key} className="grid gap-5">
+          <SectionChart section={section} />
+          <DataTable section={section} responseCount={readResponseCount(field)} />
+        </div>
       ))}
     </div>
   );

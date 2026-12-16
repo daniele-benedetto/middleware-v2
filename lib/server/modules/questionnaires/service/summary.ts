@@ -12,7 +12,10 @@ import {
   getQuestionnaireGridRowAnswer,
   toQuestionnaireGridRowFields,
 } from "@/lib/server/modules/questionnaires/schema/grid";
-import { aggregateQuestionnaireAnalysisField } from "@/lib/server/modules/questionnaires/service/analysis";
+import {
+  aggregateQuestionnaireAnalysisField,
+  withQuestionnaireOptionVisibility,
+} from "@/lib/server/modules/questionnaires/service/analysis";
 import { createQuestionnaireFieldAudiences } from "@/lib/server/modules/questionnaires/service/audience";
 
 import type {
@@ -191,11 +194,12 @@ export function summarizeQuestionnaireFields(
   responses: SummaryResponseRecord[],
 ): QuestionnaireSummaryFieldDto[] {
   const audiences = createQuestionnaireFieldAudiences(definition, responses);
+  const analysedResponses = withQuestionnaireOptionVisibility(definition, responses);
   return definition.steps.flatMap((step, stepIndex) =>
     step.fields.flatMap((sourceField) => {
       if (sourceField.type === "information") return [];
       const audience = audiences.get(sourceField.id);
-      return toSummarizedFields(sourceField, responses).flatMap(({ field, responses }) => {
+      return toSummarizedFields(sourceField, analysedResponses).flatMap(({ field, responses }) => {
         if (field.type === "information" || field.type === "grid") return [];
         const result = summarizeFieldResult(field, responses);
         if (!result) return [];

@@ -306,10 +306,10 @@ export const publicIt = {
     content: "Caricamento contenuti in corso.",
   },
   questionnaireInvite: {
+    kicker: "Questionario",
     fallbackLede: "Un’inchiesta si fa con chi le cose le vive. Ci servono anche le tue risposte.",
     cta: "Partecipa al questionario",
     minutesLabel: (minutes: number) => `Circa ${minutes} minuti`,
-    anonymousLabel: "Risposte anonime",
   },
   questionnaire: {
     skipToQuestionnaire: "Vai al questionario",
@@ -455,6 +455,15 @@ export const publicIt = {
     hourTableCaption: (label: string) => `Tabella dei risultati per fascia oraria: ${label}`,
     suppressedResults: "Troppe poche risposte per mostrare il dato.",
     halfOpenInterval: (from: string, to: string) => `da ${from} a meno di ${to}`,
+    conditionalOptionNote: "su chi poteva sceglierla",
+    conditionalOptionSuppressedNote: "troppo poche persone potevano sceglierla",
+    hiddenPercentage: "Dato non mostrato",
+    median: "Mediana",
+    middleHalf: (from: string, to: string) => `Metà delle risposte tra ${from} e ${to}`,
+    middleHalfLabel: "Metà centrale delle risposte",
+    gridRow: "Voce",
+    gridTableCaption: (label: string) => `Tabella dei risultati per voce: ${label}`,
+    gridSuppressedRow: "Troppe poche risposte per questa voce.",
   },
   schema: {
     learningResourceType: "Lezione",

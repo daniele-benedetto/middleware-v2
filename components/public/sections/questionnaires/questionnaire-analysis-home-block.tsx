@@ -61,7 +61,11 @@ export function QuestionnaireAnalysisHomeBlock({
       <div className="w-full md:mx-auto md:max-w-384 md:px-12">
         <div className="border-y border-foreground md:border">
           <header
-            className={cn(variant.surface, variant.border, "border-b p-4 sm:p-6 md:p-8 lg:p-10")}
+            className={cn(
+              variant.surface,
+              variant.border,
+              "border-b px-4 py-10 sm:px-6 md:p-8 lg:p-10",
+            )}
           >
             <h2
               className={cn(
