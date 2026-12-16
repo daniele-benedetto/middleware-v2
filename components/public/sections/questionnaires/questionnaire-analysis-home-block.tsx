@@ -55,7 +55,7 @@ export function QuestionnaireAnalysisHomeBlock({
 
   return (
     <section
-      className="scroll-mt-[var(--public-issue-anchor-offset)] py-10 md:py-12"
+      className="my-10 scroll-mt-[var(--public-issue-anchor-offset)] md:my-12"
       data-questionnaire-id={analysis.id}
     >
       <div className="w-full md:mx-auto md:max-w-384 md:px-12">
@@ -64,7 +64,7 @@ export function QuestionnaireAnalysisHomeBlock({
             className={cn(
               variant.surface,
               variant.border,
-              "border-b px-4 py-10 sm:px-6 md:p-8 lg:p-10",
+              "border-b px-4 py-10 sm:px-6 md:px-8 md:py-12 lg:px-10",
             )}
           >
             <h2
@@ -83,7 +83,7 @@ export function QuestionnaireAnalysisHomeBlock({
             {description ? (
               <p
                 className={cn(
-                  "mt-5 w-full max-w-[72ch]",
+                  "mt-5 w-full",
                   publicTypography.dossierDescription,
                   variant.description,
                 )}
