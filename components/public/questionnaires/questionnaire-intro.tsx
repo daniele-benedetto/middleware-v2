@@ -1,6 +1,7 @@
 import { ArrowRight, Clock3, RotateCcw } from "lucide-react";
 
 import { PublicLink } from "@/components/public/public-link";
+import { QuestionnaireActionsSkeleton } from "@/components/public/questionnaires/questionnaire-skeleton";
 import {
   isSafeHref,
   primaryCtaClass,
@@ -28,19 +29,7 @@ function QuestionnaireIntroActions({
 }) {
   const text = i18n.public.questionnaire;
 
-  if (isLoading) {
-    return (
-      <p
-        role="status"
-        className={cn(
-          questionnaireType.button,
-          "mt-8 inline-flex min-h-12 items-center border border-border px-5 py-3 text-muted",
-        )}
-      >
-        {text.loading}
-      </p>
-    );
-  }
+  if (isLoading) return <QuestionnaireActionsSkeleton />;
 
   if (!hasDraft) {
     return (
@@ -73,12 +62,12 @@ function QuestionnaireIntroActions({
 
 function QuestionnairePrivacyNotice({ notice, href }: { notice?: string; href?: string }) {
   const safeHref = isSafeHref(href) ? href : null;
-  if (!notice && !safeHref) return null;
 
   return (
     <p className={cn(questionnaireType.help, "mt-6 max-w-[60ch] whitespace-pre-line")}>
-      {notice}
-      {notice && safeHref ? " " : null}
+      {i18n.public.questionnaire.progressSavedNotice}
+      {notice ? ` ${notice}` : null}
+      {safeHref ? " " : null}
       {safeHref ? (
         <PublicLink
           href={safeHref}

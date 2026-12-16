@@ -480,6 +480,10 @@ Non sostituire questi comandi con `docker build --build-arg` contenenti URL o cr
 
 Durante `next build` il DB deve essere raggiungibile e la rete di build deve avere egress internet per `next/font`. Se il build logga `P1001`, `Can't reach database server` o genera solo `empty-static-param`, fermarsi: l'artifact puo contenere pagine pubbliche prerenderizzate come 404.
 
+Migrazioni scritte a mano: `prisma migrate dev` in locale vuole eliminare `global_search_documents.searchVector` (colonna generata via SQL, fuori dallo schema Prisma). Le nuove migrazioni vanno generate con `prisma migrate diff --from-schema <schema-precedente> --to-schema prisma/schema.prisma --script`, controllando che l'SQL sia solo additivo, e applicate con `prisma migrate deploy`.
+
+Migrazione `20261216120000_add_questionnaire_drafts`: solo `CREATE TABLE "questionnaire_drafts"`, due indici e la FK verso `questionnaires` (`ON DELETE CASCADE`). Nessun dato esistente toccato; va col deploy standard (`pnpm prisma:migrate:deploy` dall'immagine `middleware-migrate`) prima di riavviare `app`. Dopo il deploy, verificare che compaia in `_prisma_migrations`. La tabella cresce di una riga per persona che inizia un questionario senza inviarlo; non c'e pruning automatico, si svuota dal CMS (tab "In corso", anche solo le righe filtrate).
+
 Ricreare solo app:
 
 ```bash

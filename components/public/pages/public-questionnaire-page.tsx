@@ -20,6 +20,7 @@ import {
   questionnaireHistory,
   useQuestionnaireHistoryTraversal,
 } from "@/components/public/questionnaires/use-questionnaire-history";
+import { useQuestionnaireProgressSync } from "@/components/public/questionnaires/use-questionnaire-progress-sync";
 import { PublicSystemScreen } from "@/components/public/system-screen";
 import { i18n } from "@/lib/i18n/public";
 import {
@@ -106,6 +107,13 @@ export function PublicQuestionnairePage({
     },
   );
   const hasResponded = responderStatus.data?.hasResponded === true;
+  const progressSync = useQuestionnaireProgressSync({
+    questionnaireId: questionnaire.id,
+    definition,
+    answers,
+    stop,
+    active: phase === "form" && !hasResponded,
+  });
 
   const visibleSteps = useMemo(
     () => getVisibleQuestionnaireSteps(definition, answers),
@@ -228,6 +236,7 @@ export function PublicQuestionnairePage({
     if (!restoreDraft) draft.clear();
 
     const target = getResumeStop(definition, snapshot);
+    if (!restoreDraft) progressSync.restart(target);
     setAnswers(snapshot.answers);
     setStarted(true);
     questionnaireHistory.push(target);
@@ -297,6 +306,7 @@ export function PublicQuestionnairePage({
     }
 
     setSubmitError(null);
+    progressSync.cancel();
     try {
       await submit.mutateAsync({
         questionnaireId: questionnaire.id,

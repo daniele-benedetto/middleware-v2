@@ -6,6 +6,13 @@ const questionnaireResponsesServiceMock = vi.hoisted(() => ({
   submit: vi.fn(),
 }));
 
+const questionnaireDraftsServiceMock = vi.hoisted(() => ({
+  saveProgress: vi.fn(),
+}));
+
+vi.mock("@/lib/server/modules/questionnaires/service/drafts", () => ({
+  questionnaireDraftsService: questionnaireDraftsServiceMock,
+}));
 vi.mock("@/lib/server/modules/questionnaires/service/public", () => ({
   publicQuestionnairesService: publicQuestionnairesServiceMock,
 }));
@@ -14,6 +21,7 @@ vi.mock("@/lib/server/modules/questionnaires/service", () => ({
 }));
 
 import { ApiError } from "@/lib/server/http/api-error";
+import { questionnaireResponderCookie } from "@/lib/server/http/questionnaire-responder-cookie";
 import { publicQuestionnairesRouter } from "@/lib/server/trpc/routers/public/questionnaires";
 
 const questionnaireId = "00000000-0000-4000-8000-000000000001";
@@ -154,5 +162,79 @@ describe("public questionnaires router", () => {
     const caller = publicQuestionnairesRouter.createCaller(ctx);
 
     await expect(caller.initializeResponder()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  describe("saveProgress", () => {
+    const token = "c".repeat(43);
+    const path = "/api/trpc/public.questionnaires.saveProgress";
+    const input = { questionnaireId, answers: { [fieldId]: true }, stepIndex: 1 };
+
+    function progressContext(headers: Record<string, string>) {
+      return {
+        request: new Request(`http://localhost:3000${path}`, { method: "POST", headers }),
+        responseHeaders: new Headers(),
+        session: null,
+      };
+    }
+
+    it("saves progress for the existing responder without minting a cookie", async () => {
+      questionnaireDraftsServiceMock.saveProgress.mockResolvedValue({ saved: true });
+      const ctx = progressContext({
+        origin: "http://localhost:3000",
+        cookie: `${questionnaireResponderCookie.name}=${token}`,
+      });
+
+      await expect(
+        publicQuestionnairesRouter.createCaller(ctx).saveProgress(input),
+      ).resolves.toEqual({ saved: true });
+      expect(questionnaireDraftsServiceMock.saveProgress).toHaveBeenCalledWith({
+        ...input,
+        restart: false,
+        anonymousTokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      });
+      expect(ctx.responseHeaders.get("set-cookie")).toBeNull();
+    });
+
+    it("skips saving when the responder cookie is missing", async () => {
+      const ctx = progressContext({ origin: "http://localhost:3000" });
+
+      await expect(
+        publicQuestionnairesRouter.createCaller(ctx).saveProgress(input),
+      ).resolves.toEqual({ saved: false });
+      expect(questionnaireDraftsServiceMock.saveProgress).not.toHaveBeenCalled();
+      expect(ctx.responseHeaders.get("set-cookie")).toBeNull();
+    });
+
+    it("rejects cross-origin saves", async () => {
+      const ctx = progressContext({
+        origin: "https://attacker.example",
+        cookie: `${questionnaireResponderCookie.name}=${token}`,
+      });
+
+      await expect(
+        publicQuestionnairesRouter.createCaller(ctx).saveProgress(input),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(questionnaireDraftsServiceMock.saveProgress).not.toHaveBeenCalled();
+    });
+
+    it("rejects oversized payloads before reaching the service", async () => {
+      const ctx = progressContext({
+        origin: "http://localhost:3000",
+        cookie: `${questionnaireResponderCookie.name}=${token}`,
+      });
+
+      await expect(
+        publicQuestionnairesRouter
+          .createCaller(ctx)
+          .saveProgress({ ...input, answers: { [fieldId]: "x".repeat(70_000) } }),
+      ).rejects.toMatchObject({ name: "TRPCError" });
+      await expect(
+        publicQuestionnairesRouter.createCaller(ctx).saveProgress({
+          ...input,
+          answers: Object.fromEntries(Array.from({ length: 501 }, (_, index) => [`k${index}`, 1])),
+        }),
+      ).rejects.toMatchObject({ name: "TRPCError" });
+      expect(questionnaireDraftsServiceMock.saveProgress).not.toHaveBeenCalled();
+    });
   });
 });

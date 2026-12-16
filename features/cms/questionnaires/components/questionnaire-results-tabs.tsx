@@ -3,7 +3,7 @@
 import { i18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-export const QUESTIONNAIRE_RESULTS_TABS = ["sintesi", "risposte"] as const;
+export const QUESTIONNAIRE_RESULTS_TABS = ["sintesi", "risposte", "in-corso"] as const;
 export type QuestionnaireResultsTab = (typeof QUESTIONNAIRE_RESULTS_TABS)[number];
 
 export const questionnaireResultsTabPanelId = (tab: QuestionnaireResultsTab) =>
@@ -26,6 +26,7 @@ export function QuestionnaireResultsTabs({
   const labels: Record<QuestionnaireResultsTab, string> = {
     sintesi: text.summary,
     risposte: text.responses,
+    "in-corso": text.drafts,
   };
 
   const focusSibling = (current: QuestionnaireResultsTab, offset: number) => {

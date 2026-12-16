@@ -29,7 +29,7 @@ type ResponseDetail = RouterOutputs["questionnaires"]["getResponseById"];
 
 const text = i18n.cms.lists.questionnaires.responses;
 
-function ResponseAnswersLoading() {
+export function ResponseAnswersLoading() {
   return (
     <div
       className="space-y-6"
@@ -56,12 +56,18 @@ function ResponseAnswersLoading() {
   );
 }
 
-function ResponseAnswers({ detail }: { detail: ResponseDetail }) {
-  const { visibleFieldIds } = resolveQuestionnaireLogic(detail.definitionSnapshot, detail.answers);
+export function QuestionnaireAnswersList({
+  definition,
+  answers,
+}: {
+  definition: ResponseDetail["definitionSnapshot"];
+  answers: ResponseDetail["answers"];
+}) {
+  const { visibleFieldIds } = resolveQuestionnaireLogic(definition, answers);
 
   return (
     <div className="space-y-6">
-      {detail.definitionSnapshot.steps.map((step, stepIndex) => (
+      {definition.steps.map((step, stepIndex) => (
         <section
           className="space-y-3 border-t-2 border-foreground pt-5 first:border-t-0 first:pt-0"
           key={step.id}
@@ -84,7 +90,7 @@ function ResponseAnswers({ detail }: { detail: ResponseDetail }) {
                   ) : field.type === "information" ? (
                     text.answerSelected
                   ) : (
-                    formatResponseAnswer(detail.answers[field.id], field, text)
+                    formatResponseAnswer(answers[field.id], field, text)
                   )}
                 </dd>
               </div>
@@ -154,7 +160,10 @@ export function QuestionnaireResponseDetailDialog({
               onRetry={error.retryable ? () => void query.refetch() : undefined}
             />
           ) : detail ? (
-            <ResponseAnswers detail={detail} />
+            <QuestionnaireAnswersList
+              definition={detail.definitionSnapshot}
+              answers={detail.answers}
+            />
           ) : (
             <ResponseAnswersLoading />
           )}

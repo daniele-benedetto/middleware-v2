@@ -36,6 +36,7 @@ export type QuestionnaireSubmissionTransaction = {
     input: QuestionnaireResponsePersistInput,
   ) => Promise<QuestionnaireResponseRecord>;
   setFirstResponseAt: (questionnaireId: string) => Promise<void>;
+  deleteDraft: (questionnaireId: string, anonymousTokenHash: string) => Promise<void>;
 };
 
 const QUESTIONNAIRE_SUBMISSION_SELECT = {
@@ -106,6 +107,11 @@ export const questionnairesRepository = {
           await prismaTransaction.questionnaire.updateMany({
             where: { id, firstResponseAt: null },
             data: { firstResponseAt: new Date() },
+          });
+        },
+        async deleteDraft(id, anonymousTokenHash) {
+          await prismaTransaction.questionnaireDraft.deleteMany({
+            where: { questionnaireId: id, anonymousTokenHash },
           });
         },
       };

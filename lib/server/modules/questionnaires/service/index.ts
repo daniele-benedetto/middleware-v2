@@ -278,6 +278,7 @@ export function createQuestionnaireResponsesService(
               answers,
             });
             await transaction.setFirstResponseAt(questionnaire.id);
+            await transaction.deleteDraft(questionnaire.id, input.anonymousTokenHash);
             return response;
           },
         );

@@ -330,6 +330,7 @@ model Questionnaire {
   updatedAt       DateTime            @updatedAt
 
   responses QuestionnaireResponse[]
+  drafts    QuestionnaireDraft[]
 
   @@index([status, publishedAt])
   @@index([closedAt])
@@ -350,6 +351,25 @@ model QuestionnaireResponse {
   @@unique([questionnaireId, anonymousTokenHash])
   @@index([questionnaireId, submittedAt])
   @@map("questionnaire_responses")
+}
+
+model QuestionnaireDraft {
+  id                 String   @id @default(uuid())
+  questionnaireId    String
+  anonymousTokenHash String
+  answers            Json
+  answeredCount      Int
+  totalCount         Int
+  currentStepIndex   Int
+  furthestStepIndex  Int
+  startedAt          DateTime @default(now())
+  lastSeenAt         DateTime @default(now())
+
+  questionnaire Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+
+  @@unique([questionnaireId, anonymousTokenHash])
+  @@index([questionnaireId, lastSeenAt])
+  @@map("questionnaire_drafts")
 }
 
 model GlobalSearchDocument {

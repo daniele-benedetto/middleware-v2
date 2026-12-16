@@ -3,6 +3,7 @@ import {
   hashQuestionnaireResponderCookie,
   hashQuestionnaireResponderToken,
   questionnaireResponderCookie,
+  readQuestionnaireResponderTokenHash,
 } from "@/lib/server/http/questionnaire-responder-cookie";
 
 describe("questionnaire responder cookie", () => {
@@ -77,5 +78,24 @@ describe("questionnaire responder cookie", () => {
     expect(() => hashQuestionnaireResponderToken("a".repeat(43))).toThrow(
       "Questionnaire token secret is not configured",
     );
+  });
+
+  it("reads the responder hash without issuing a cookie", () => {
+    const token = "b".repeat(43);
+    const withCookie = new Request("http://localhost:3000/api/trpc", {
+      headers: { cookie: `other=1; ${questionnaireResponderCookie.name}=${token}` },
+    });
+
+    expect(readQuestionnaireResponderTokenHash(withCookie)).toBe(
+      hashQuestionnaireResponderToken(token),
+    );
+    expect(readQuestionnaireResponderTokenHash(new Request("http://localhost:3000/"))).toBeNull();
+    expect(
+      readQuestionnaireResponderTokenHash(
+        new Request("http://localhost:3000/", {
+          headers: { cookie: `${questionnaireResponderCookie.name}=short` },
+        }),
+      ),
+    ).toBeNull();
   });
 });

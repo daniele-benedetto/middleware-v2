@@ -77,6 +77,10 @@ export function hashQuestionnaireResponderCookie(value: string | undefined): str
   return value && tokenPattern.test(value) ? hashQuestionnaireResponderToken(value) : null;
 }
 
+export function readQuestionnaireResponderTokenHash(request: Request): string | null {
+  return hashQuestionnaireResponderCookie(readCookie(request, cookieName) ?? undefined);
+}
+
 export const questionnaireResponderCookie = {
   maxAgeSeconds: cookieMaxAgeSeconds,
   name: cookieName,

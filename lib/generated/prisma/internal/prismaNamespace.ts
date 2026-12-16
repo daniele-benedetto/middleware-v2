@@ -16,10 +16,10 @@
  */
 
 import * as runtime from "@prisma/client/runtime/client"
-import type * as Prisma from "../models"
-import { type PrismaClient } from "./class"
+import type * as Prisma from "../models.ts"
+import { type PrismaClient } from "./class.ts"
 
-export type * from '../models'
+export type * from '../models.ts'
 
 export type DMMF = typeof runtime.DMMF
 
@@ -413,6 +413,7 @@ export const ModelName = {
   Page: 'Page',
   Questionnaire: 'Questionnaire',
   QuestionnaireResponse: 'QuestionnaireResponse',
+  QuestionnaireDraft: 'QuestionnaireDraft',
   GlobalSearchDocument: 'GlobalSearchDocument',
   NavigationMenu: 'NavigationMenu',
   AuditLog: 'AuditLog'
@@ -431,7 +432,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "author" | "session" | "account" | "verification" | "issue" | "category" | "article" | "articlePopularity" | "course" | "lesson" | "map" | "mapItem" | "page" | "questionnaire" | "questionnaireResponse" | "globalSearchDocument" | "navigationMenu" | "auditLog"
+    modelProps: "user" | "author" | "session" | "account" | "verification" | "issue" | "category" | "article" | "articlePopularity" | "course" | "lesson" | "map" | "mapItem" | "page" | "questionnaire" | "questionnaireResponse" | "questionnaireDraft" | "globalSearchDocument" | "navigationMenu" | "auditLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1619,6 +1620,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    QuestionnaireDraft: {
+      payload: Prisma.$QuestionnaireDraftPayload<ExtArgs>
+      fields: Prisma.QuestionnaireDraftFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.QuestionnaireDraftFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.QuestionnaireDraftFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload>
+        }
+        findFirst: {
+          args: Prisma.QuestionnaireDraftFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.QuestionnaireDraftFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload>
+        }
+        findMany: {
+          args: Prisma.QuestionnaireDraftFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload>[]
+        }
+        create: {
+          args: Prisma.QuestionnaireDraftCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload>
+        }
+        createMany: {
+          args: Prisma.QuestionnaireDraftCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.QuestionnaireDraftCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload>[]
+        }
+        delete: {
+          args: Prisma.QuestionnaireDraftDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload>
+        }
+        update: {
+          args: Prisma.QuestionnaireDraftUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload>
+        }
+        deleteMany: {
+          args: Prisma.QuestionnaireDraftDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.QuestionnaireDraftUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.QuestionnaireDraftUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload>[]
+        }
+        upsert: {
+          args: Prisma.QuestionnaireDraftUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireDraftPayload>
+        }
+        aggregate: {
+          args: Prisma.QuestionnaireDraftAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateQuestionnaireDraft>
+        }
+        groupBy: {
+          args: Prisma.QuestionnaireDraftGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuestionnaireDraftGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.QuestionnaireDraftCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuestionnaireDraftCountAggregateOutputType> | number
+        }
+      }
+    }
     GlobalSearchDocument: {
       payload: Prisma.$GlobalSearchDocumentPayload<ExtArgs>
       fields: Prisma.GlobalSearchDocumentFieldRefs
@@ -2139,6 +2214,22 @@ export const QuestionnaireResponseScalarFieldEnum = {
 export type QuestionnaireResponseScalarFieldEnum = (typeof QuestionnaireResponseScalarFieldEnum)[keyof typeof QuestionnaireResponseScalarFieldEnum]
 
 
+export const QuestionnaireDraftScalarFieldEnum = {
+  id: 'id',
+  questionnaireId: 'questionnaireId',
+  anonymousTokenHash: 'anonymousTokenHash',
+  answers: 'answers',
+  answeredCount: 'answeredCount',
+  totalCount: 'totalCount',
+  currentStepIndex: 'currentStepIndex',
+  furthestStepIndex: 'furthestStepIndex',
+  startedAt: 'startedAt',
+  lastSeenAt: 'lastSeenAt'
+} as const
+
+export type QuestionnaireDraftScalarFieldEnum = (typeof QuestionnaireDraftScalarFieldEnum)[keyof typeof QuestionnaireDraftScalarFieldEnum]
+
+
 export const GlobalSearchDocumentScalarFieldEnum = {
   id: 'id',
   sourceType: 'sourceType',
@@ -2586,6 +2677,7 @@ export type GlobalOmitConfig = {
   page?: Prisma.PageOmit
   questionnaire?: Prisma.QuestionnaireOmit
   questionnaireResponse?: Prisma.QuestionnaireResponseOmit
+  questionnaireDraft?: Prisma.QuestionnaireDraftOmit
   globalSearchDocument?: Prisma.GlobalSearchDocumentOmit
   navigationMenu?: Prisma.NavigationMenuOmit
   auditLog?: Prisma.AuditLogOmit

@@ -9,6 +9,13 @@ import {
   questionnaireResponsesListDtoSchema,
   questionnairesListDtoSchema,
 } from "@/lib/server/modules/questionnaires/dto";
+import {
+  questionnaireDraftDetailDtoSchema,
+  questionnaireDraftsCsvDtoSchema,
+  questionnaireDraftsDeleteDtoSchema,
+  questionnaireDraftsListDtoSchema,
+  questionnaireDraftsOverviewDtoSchema,
+} from "@/lib/server/modules/questionnaires/dto/drafts";
 import { publicQuestionnaireInviteDtoSchema } from "@/lib/server/modules/questionnaires/dto/invite";
 import { publicQuestionnaireAnalysisDtoSchema } from "@/lib/server/modules/questionnaires/dto/public";
 import {
@@ -23,7 +30,12 @@ import {
   updateQuestionnaireInputSchema,
 } from "@/lib/server/modules/questionnaires/schema";
 import { questionnaireRuleSchema } from "@/lib/server/modules/questionnaires/schema/definition";
+import {
+  questionnaireDraftIdInputSchema,
+  questionnaireDraftsFilterInputSchema,
+} from "@/lib/server/modules/questionnaires/schema/drafts";
 import { cmsQuestionnairesService } from "@/lib/server/modules/questionnaires/service/cms";
+import { cmsQuestionnaireDraftsService } from "@/lib/server/modules/questionnaires/service/cms-drafts";
 import { publicQuestionnairesService } from "@/lib/server/modules/questionnaires/service/public";
 import { router } from "@/lib/server/trpc/init";
 import { auditMiddleware } from "@/lib/server/trpc/middlewares/audit";
@@ -49,6 +61,7 @@ const fieldAnswersInput = paginationInputSchema.extend({
   questionnaireId: z.string().uuid(),
   fieldId: z.string().uuid(),
 });
+const draftListInput = paginationInputSchema.merge(questionnaireDraftsFilterInputSchema);
 const summaryInput = id.extend({ filter: questionnaireRuleSchema.optional() });
 const closedAnalysesInput = z.object({ ids: z.array(z.string().uuid()).max(50) });
 const openInvitesInput = z.object({ ids: z.array(z.string().uuid()).max(50) });
@@ -250,5 +263,82 @@ export const questionnairesRouter = router({
       cmsQuestionnairesService
         .exportResponsesCsv(input.id)
         .then((x) => parseOutput(x, questionnaireResponsesCsvDtoSchema)),
+    ),
+  getDraftsOverview: protectedProcedure
+    .use(resultsRole)
+    .input(questionnaireDraftsFilterInputSchema)
+    .query(({ input }) =>
+      cmsQuestionnaireDraftsService
+        .getOverview(input.questionnaireId, input.filter)
+        .then((x) => parseOutput(x, questionnaireDraftsOverviewDtoSchema)),
+    ),
+  listDrafts: protectedProcedure
+    .use(resultsRole)
+    .input(draftListInput)
+    .query(async ({ input }) => {
+      const result = await cmsQuestionnaireDraftsService.list(
+        input.questionnaireId,
+        input.filter,
+        input,
+      );
+      return {
+        items: parseOutput(result.items, questionnaireDraftsListDtoSchema),
+        pagination: { page: input.page, pageSize: input.pageSize, total: result.total },
+      };
+    }),
+  getDraftById: protectedProcedure
+    .use(resultsRole)
+    .input(questionnaireDraftIdInputSchema)
+    .query(({ input }) =>
+      cmsQuestionnaireDraftsService
+        .getById(input.id, input.questionnaireId)
+        .then((x) => parseOutput(x, questionnaireDraftDetailDtoSchema)),
+    ),
+  deleteDraft: sensitiveWriteProcedure
+    .use(resultsRole)
+    .input(questionnaireDraftIdInputSchema)
+    .use(
+      auditMiddleware<{ id: string; questionnaireId: string }>((input) => ({
+        action: "delete-draft",
+        resource: "questionnaires",
+        resourceId: input.questionnaireId,
+      })),
+    )
+    .mutation(async ({ input }) =>
+      parseOutput(
+        await cmsQuestionnaireDraftsService.delete(input.id, input.questionnaireId),
+        questionnaireDraftsDeleteDtoSchema,
+      ),
+    ),
+  deleteDrafts: sensitiveWriteProcedure
+    .use(resultsRole)
+    .input(questionnaireDraftsFilterInputSchema)
+    .use(
+      auditMiddleware<{ questionnaireId: string }>((input) => ({
+        action: "delete-drafts",
+        resource: "questionnaires",
+        resourceId: input.questionnaireId,
+      })),
+    )
+    .mutation(async ({ input }) =>
+      parseOutput(
+        await cmsQuestionnaireDraftsService.deleteMany(input.questionnaireId, input.filter),
+        questionnaireDraftsDeleteDtoSchema,
+      ),
+    ),
+  exportDraftsCsv: protectedProcedure
+    .use(resultsRole)
+    .input(questionnaireDraftsFilterInputSchema)
+    .use(
+      auditMiddleware<{ questionnaireId: string }>((input) => ({
+        action: "export-drafts",
+        resource: "questionnaires",
+        resourceId: input.questionnaireId,
+      })),
+    )
+    .query(({ input }) =>
+      cmsQuestionnaireDraftsService
+        .exportCsv(input.questionnaireId, input.filter)
+        .then((x) => parseOutput(x, questionnaireDraftsCsvDtoSchema)),
     ),
 });

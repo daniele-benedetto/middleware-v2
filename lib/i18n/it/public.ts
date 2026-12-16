@@ -306,10 +306,10 @@ export const publicIt = {
     content: "Caricamento contenuti in corso.",
   },
   questionnaireInvite: {
-    kicker: "Questionario aperto",
+    fallbackLede: "Un’inchiesta si fa con chi le cose le vive. Ci servono anche le tue risposte.",
     cta: "Partecipa al questionario",
-    summary: (questionCount: number, minutes: number) =>
-      `${questionCount} ${questionCount === 1 ? "domanda" : "domande"} · circa ${minutes} min`,
+    minutesLabel: (minutes: number) => `Circa ${minutes} minuti`,
+    anonymousLabel: "Risposte anonime",
   },
   questionnaire: {
     skipToQuestionnaire: "Vai al questionario",
@@ -353,6 +353,8 @@ export const publicIt = {
     closedCta: "Torna alla rivista",
     closedCode: "Fine",
     privacyLinkLabel: "Informativa privacy",
+    progressSavedNotice:
+      "Quello che scrivi viene salvato in forma anonima mentre compili, anche se non arrivi in fondo.",
     characterCount: (current: number, maximum: number) => `${current} / ${maximum}`,
     scaleEnd: (value: number, label: string) => `${value} · ${label}`,
     introMeta: (minutes: number, sections: number) =>
@@ -441,18 +443,18 @@ export const publicIt = {
     percentage: "Percentuale",
     value: "Valore",
     interval: "Intervallo",
-    selectQuestionAriaLabel: "Seleziona una domanda",
-    selectionDialogAriaLabel: "Selezione del questionario",
-    closeQuestionsAriaLabel: "Chiudi domande",
-    questionsListAriaLabel: "Elenco del questionario",
-    questionsNavAriaLabel: "Domande del questionario",
-    resultsAriaLabel: (label: string) => `Risultati: ${label}`,
+    sectionsNavAriaLabel: "Sezioni del questionario",
+    sectionFallbackTitle: (number: number) => `Sezione ${number}`,
+    sectionPosition: (number: string, total: string) => `Sezione ${number} di ${total}`,
+    sectionQuestionCount: (count: number) => `${count} ${count === 1 ? "domanda" : "domande"}`,
+    sectionResultsAnnouncement: (title: string) => `Risultati della sezione: ${title}`,
     answer: "Risposta",
     period: "Periodo",
     hour: "Ora",
     tableCaption: (label: string) => `Tabella dei risultati: ${label}`,
     hourTableCaption: (label: string) => `Tabella dei risultati per fascia oraria: ${label}`,
-    alternativesTableCaption: (label: string) => `Risposte non numeriche: ${label}`,
+    suppressedResults: "Troppe poche risposte per mostrare il dato.",
+    halfOpenInterval: (from: string, to: string) => `da ${from} a meno di ${to}`,
   },
   schema: {
     learningResourceType: "Lezione",

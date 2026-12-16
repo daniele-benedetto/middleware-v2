@@ -17,8 +17,8 @@
 
 import * as runtime from "@prisma/client/runtime/index-browser"
 
-export type * from '../models'
-export type * from './prismaNamespace'
+export type * from '../models.ts'
+export type * from './prismaNamespace.ts'
 
 export const Decimal = runtime.Decimal
 
@@ -67,6 +67,7 @@ export const ModelName = {
   Page: 'Page',
   Questionnaire: 'Questionnaire',
   QuestionnaireResponse: 'QuestionnaireResponse',
+  QuestionnaireDraft: 'QuestionnaireDraft',
   GlobalSearchDocument: 'GlobalSearchDocument',
   NavigationMenu: 'NavigationMenu',
   AuditLog: 'AuditLog'
@@ -345,6 +346,22 @@ export const QuestionnaireResponseScalarFieldEnum = {
 } as const
 
 export type QuestionnaireResponseScalarFieldEnum = (typeof QuestionnaireResponseScalarFieldEnum)[keyof typeof QuestionnaireResponseScalarFieldEnum]
+
+
+export const QuestionnaireDraftScalarFieldEnum = {
+  id: 'id',
+  questionnaireId: 'questionnaireId',
+  anonymousTokenHash: 'anonymousTokenHash',
+  answers: 'answers',
+  answeredCount: 'answeredCount',
+  totalCount: 'totalCount',
+  currentStepIndex: 'currentStepIndex',
+  furthestStepIndex: 'furthestStepIndex',
+  startedAt: 'startedAt',
+  lastSeenAt: 'lastSeenAt'
+} as const
+
+export type QuestionnaireDraftScalarFieldEnum = (typeof QuestionnaireDraftScalarFieldEnum)[keyof typeof QuestionnaireDraftScalarFieldEnum]
 
 
 export const GlobalSearchDocumentScalarFieldEnum = {

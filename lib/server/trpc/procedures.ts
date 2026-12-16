@@ -33,6 +33,9 @@ export const publicResponderProcedure = publicMutationProcedure(rateLimitPolicie
 export const publicQuestionnaireSubmitProcedure = publicMutationProcedure(
   rateLimitPolicies.questionnaireSubmit,
 );
+export const publicQuestionnaireProgressProcedure = publicMutationProcedure(
+  rateLimitPolicies.questionnaireProgress,
+);
 export const protectedProcedure = publicProcedure.use(requireSessionMiddleware);
 export const externalReadProcedure = protectedProcedure.use(
   rateLimitMiddleware(rateLimitPolicies.externalRead),

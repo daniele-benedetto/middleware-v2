@@ -9,8 +9,8 @@
  * 🟢 You can import this file directly.
  */
 import type * as runtime from "@prisma/client/runtime/client"
-import type * as $Enums from "../enums"
-import type * as Prisma from "../internal/prismaNamespace"
+import type * as $Enums from "../enums.ts"
+import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model Questionnaire
@@ -235,6 +235,7 @@ export type QuestionnaireWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Questionnaire"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Questionnaire"> | Date | string
   responses?: Prisma.QuestionnaireResponseListRelationFilter
+  drafts?: Prisma.QuestionnaireDraftListRelationFilter
 }
 
 export type QuestionnaireOrderByWithRelationInput = {
@@ -252,6 +253,7 @@ export type QuestionnaireOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   responses?: Prisma.QuestionnaireResponseOrderByRelationAggregateInput
+  drafts?: Prisma.QuestionnaireDraftOrderByRelationAggregateInput
 }
 
 export type QuestionnaireWhereUniqueInput = Prisma.AtLeast<{
@@ -272,6 +274,7 @@ export type QuestionnaireWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Questionnaire"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Questionnaire"> | Date | string
   responses?: Prisma.QuestionnaireResponseListRelationFilter
+  drafts?: Prisma.QuestionnaireDraftListRelationFilter
 }, "id" | "slug">
 
 export type QuestionnaireOrderByWithAggregationInput = {
@@ -327,6 +330,7 @@ export type QuestionnaireCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   responses?: Prisma.QuestionnaireResponseCreateNestedManyWithoutQuestionnaireInput
+  drafts?: Prisma.QuestionnaireDraftCreateNestedManyWithoutQuestionnaireInput
 }
 
 export type QuestionnaireUncheckedCreateInput = {
@@ -344,6 +348,7 @@ export type QuestionnaireUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   responses?: Prisma.QuestionnaireResponseUncheckedCreateNestedManyWithoutQuestionnaireInput
+  drafts?: Prisma.QuestionnaireDraftUncheckedCreateNestedManyWithoutQuestionnaireInput
 }
 
 export type QuestionnaireUpdateInput = {
@@ -361,6 +366,7 @@ export type QuestionnaireUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   responses?: Prisma.QuestionnaireResponseUpdateManyWithoutQuestionnaireNestedInput
+  drafts?: Prisma.QuestionnaireDraftUpdateManyWithoutQuestionnaireNestedInput
 }
 
 export type QuestionnaireUncheckedUpdateInput = {
@@ -378,6 +384,7 @@ export type QuestionnaireUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   responses?: Prisma.QuestionnaireResponseUncheckedUpdateManyWithoutQuestionnaireNestedInput
+  drafts?: Prisma.QuestionnaireDraftUncheckedUpdateManyWithoutQuestionnaireNestedInput
 }
 
 export type QuestionnaireCreateManyInput = {
@@ -493,6 +500,20 @@ export type QuestionnaireUpdateOneRequiredWithoutResponsesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.QuestionnaireUpdateToOneWithWhereWithoutResponsesInput, Prisma.QuestionnaireUpdateWithoutResponsesInput>, Prisma.QuestionnaireUncheckedUpdateWithoutResponsesInput>
 }
 
+export type QuestionnaireCreateNestedOneWithoutDraftsInput = {
+  create?: Prisma.XOR<Prisma.QuestionnaireCreateWithoutDraftsInput, Prisma.QuestionnaireUncheckedCreateWithoutDraftsInput>
+  connectOrCreate?: Prisma.QuestionnaireCreateOrConnectWithoutDraftsInput
+  connect?: Prisma.QuestionnaireWhereUniqueInput
+}
+
+export type QuestionnaireUpdateOneRequiredWithoutDraftsNestedInput = {
+  create?: Prisma.XOR<Prisma.QuestionnaireCreateWithoutDraftsInput, Prisma.QuestionnaireUncheckedCreateWithoutDraftsInput>
+  connectOrCreate?: Prisma.QuestionnaireCreateOrConnectWithoutDraftsInput
+  upsert?: Prisma.QuestionnaireUpsertWithoutDraftsInput
+  connect?: Prisma.QuestionnaireWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.QuestionnaireUpdateToOneWithWhereWithoutDraftsInput, Prisma.QuestionnaireUpdateWithoutDraftsInput>, Prisma.QuestionnaireUncheckedUpdateWithoutDraftsInput>
+}
+
 export type QuestionnaireCreateWithoutResponsesInput = {
   id?: string
   title: string
@@ -507,6 +528,7 @@ export type QuestionnaireCreateWithoutResponsesInput = {
   firstResponseAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  drafts?: Prisma.QuestionnaireDraftCreateNestedManyWithoutQuestionnaireInput
 }
 
 export type QuestionnaireUncheckedCreateWithoutResponsesInput = {
@@ -523,6 +545,7 @@ export type QuestionnaireUncheckedCreateWithoutResponsesInput = {
   firstResponseAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  drafts?: Prisma.QuestionnaireDraftUncheckedCreateNestedManyWithoutQuestionnaireInput
 }
 
 export type QuestionnaireCreateOrConnectWithoutResponsesInput = {
@@ -555,6 +578,7 @@ export type QuestionnaireUpdateWithoutResponsesInput = {
   firstResponseAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  drafts?: Prisma.QuestionnaireDraftUpdateManyWithoutQuestionnaireNestedInput
 }
 
 export type QuestionnaireUncheckedUpdateWithoutResponsesInput = {
@@ -571,6 +595,91 @@ export type QuestionnaireUncheckedUpdateWithoutResponsesInput = {
   firstResponseAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  drafts?: Prisma.QuestionnaireDraftUncheckedUpdateManyWithoutQuestionnaireNestedInput
+}
+
+export type QuestionnaireCreateWithoutDraftsInput = {
+  id?: string
+  title: string
+  titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  slug: string
+  descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  definition: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  homeVariant?: string
+  status?: $Enums.QuestionnaireStatus
+  publishedAt?: Date | string | null
+  closedAt?: Date | string | null
+  firstResponseAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  responses?: Prisma.QuestionnaireResponseCreateNestedManyWithoutQuestionnaireInput
+}
+
+export type QuestionnaireUncheckedCreateWithoutDraftsInput = {
+  id?: string
+  title: string
+  titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  slug: string
+  descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  definition: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  homeVariant?: string
+  status?: $Enums.QuestionnaireStatus
+  publishedAt?: Date | string | null
+  closedAt?: Date | string | null
+  firstResponseAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  responses?: Prisma.QuestionnaireResponseUncheckedCreateNestedManyWithoutQuestionnaireInput
+}
+
+export type QuestionnaireCreateOrConnectWithoutDraftsInput = {
+  where: Prisma.QuestionnaireWhereUniqueInput
+  create: Prisma.XOR<Prisma.QuestionnaireCreateWithoutDraftsInput, Prisma.QuestionnaireUncheckedCreateWithoutDraftsInput>
+}
+
+export type QuestionnaireUpsertWithoutDraftsInput = {
+  update: Prisma.XOR<Prisma.QuestionnaireUpdateWithoutDraftsInput, Prisma.QuestionnaireUncheckedUpdateWithoutDraftsInput>
+  create: Prisma.XOR<Prisma.QuestionnaireCreateWithoutDraftsInput, Prisma.QuestionnaireUncheckedCreateWithoutDraftsInput>
+  where?: Prisma.QuestionnaireWhereInput
+}
+
+export type QuestionnaireUpdateToOneWithWhereWithoutDraftsInput = {
+  where?: Prisma.QuestionnaireWhereInput
+  data: Prisma.XOR<Prisma.QuestionnaireUpdateWithoutDraftsInput, Prisma.QuestionnaireUncheckedUpdateWithoutDraftsInput>
+}
+
+export type QuestionnaireUpdateWithoutDraftsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  definition?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  homeVariant?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumQuestionnaireStatusFieldUpdateOperationsInput | $Enums.QuestionnaireStatus
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  firstResponseAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  responses?: Prisma.QuestionnaireResponseUpdateManyWithoutQuestionnaireNestedInput
+}
+
+export type QuestionnaireUncheckedUpdateWithoutDraftsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  definition?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  homeVariant?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumQuestionnaireStatusFieldUpdateOperationsInput | $Enums.QuestionnaireStatus
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  firstResponseAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  responses?: Prisma.QuestionnaireResponseUncheckedUpdateManyWithoutQuestionnaireNestedInput
 }
 
 
@@ -580,10 +689,12 @@ export type QuestionnaireUncheckedUpdateWithoutResponsesInput = {
 
 export type QuestionnaireCountOutputType = {
   responses: number
+  drafts: number
 }
 
 export type QuestionnaireCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   responses?: boolean | QuestionnaireCountOutputTypeCountResponsesArgs
+  drafts?: boolean | QuestionnaireCountOutputTypeCountDraftsArgs
 }
 
 /**
@@ -603,6 +714,13 @@ export type QuestionnaireCountOutputTypeCountResponsesArgs<ExtArgs extends runti
   where?: Prisma.QuestionnaireResponseWhereInput
 }
 
+/**
+ * QuestionnaireCountOutputType without action
+ */
+export type QuestionnaireCountOutputTypeCountDraftsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuestionnaireDraftWhereInput
+}
+
 
 export type QuestionnaireSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -619,6 +737,7 @@ export type QuestionnaireSelect<ExtArgs extends runtime.Types.Extensions.Interna
   createdAt?: boolean
   updatedAt?: boolean
   responses?: boolean | Prisma.Questionnaire$responsesArgs<ExtArgs>
+  drafts?: boolean | Prisma.Questionnaire$draftsArgs<ExtArgs>
   _count?: boolean | Prisma.QuestionnaireCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["questionnaire"]>
 
@@ -673,6 +792,7 @@ export type QuestionnaireSelectScalar = {
 export type QuestionnaireOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "titleStyled" | "slug" | "descriptionRich" | "definition" | "homeVariant" | "status" | "publishedAt" | "closedAt" | "firstResponseAt" | "createdAt" | "updatedAt", ExtArgs["result"]["questionnaire"]>
 export type QuestionnaireInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   responses?: boolean | Prisma.Questionnaire$responsesArgs<ExtArgs>
+  drafts?: boolean | Prisma.Questionnaire$draftsArgs<ExtArgs>
   _count?: boolean | Prisma.QuestionnaireCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type QuestionnaireIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -682,6 +802,7 @@ export type $QuestionnairePayload<ExtArgs extends runtime.Types.Extensions.Inter
   name: "Questionnaire"
   objects: {
     responses: Prisma.$QuestionnaireResponsePayload<ExtArgs>[]
+    drafts: Prisma.$QuestionnaireDraftPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1092,6 +1213,7 @@ readonly fields: QuestionnaireFieldRefs;
 export interface Prisma__QuestionnaireClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   responses<T extends Prisma.Questionnaire$responsesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Questionnaire$responsesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuestionnaireResponsePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  drafts<T extends Prisma.Questionnaire$draftsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Questionnaire$draftsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuestionnaireDraftPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1548,6 +1670,30 @@ export type Questionnaire$responsesArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.QuestionnaireResponseScalarFieldEnum | Prisma.QuestionnaireResponseScalarFieldEnum[]
+}
+
+/**
+ * Questionnaire.drafts
+ */
+export type Questionnaire$draftsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the QuestionnaireDraft
+   */
+  select?: Prisma.QuestionnaireDraftSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the QuestionnaireDraft
+   */
+  omit?: Prisma.QuestionnaireDraftOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.QuestionnaireDraftInclude<ExtArgs> | null
+  where?: Prisma.QuestionnaireDraftWhereInput
+  orderBy?: Prisma.QuestionnaireDraftOrderByWithRelationInput | Prisma.QuestionnaireDraftOrderByWithRelationInput[]
+  cursor?: Prisma.QuestionnaireDraftWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.QuestionnaireDraftScalarFieldEnum | Prisma.QuestionnaireDraftScalarFieldEnum[]
 }
 
 /**

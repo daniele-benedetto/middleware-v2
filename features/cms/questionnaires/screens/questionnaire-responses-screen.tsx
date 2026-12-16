@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { CmsActionButton, CmsPageHeader, cmsToast } from "@/components/cms/primitives";
+import { QuestionnaireDraftsPanel } from "@/features/cms/questionnaires/components/questionnaire-drafts-panel";
 import { QuestionnaireResponseDetailDialog } from "@/features/cms/questionnaires/components/questionnaire-response-detail-dialog";
 import {
   QuestionnaireResponsesTable,
@@ -18,6 +19,7 @@ import {
   questionnaireResultsTabPanelId,
 } from "@/features/cms/questionnaires/components/questionnaire-results-tabs";
 import { QuestionnaireSummaryPanel } from "@/features/cms/questionnaires/components/questionnaire-summary-panel";
+import { downloadCsvFile } from "@/features/cms/questionnaires/utils/download-csv";
 import { normalizeDayKey } from "@/features/cms/questionnaires/utils/rome-day-range";
 import { useCmsListUrlState } from "@/features/cms/shared/hooks";
 import { cmsCrudRoutes } from "@/lib/cms/crud-routes";
@@ -89,14 +91,7 @@ export function CmsQuestionnaireResponsesScreen({
       const error = result.error ? mapTrpcErrorToCmsUiMessage(result.error) : null;
       throw new Error(error?.description ?? text.exportFailed);
     }
-    const url = URL.createObjectURL(
-      new Blob(["﻿", result.data.content], { type: "text/csv;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = result.data.filename;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsvFile(result.data.filename, result.data.content);
   };
 
   return (
@@ -105,19 +100,21 @@ export function CmsQuestionnaireResponsesScreen({
         title={text.title}
         actions={
           <div className="flex flex-wrap gap-2">
-            <CmsActionButton
-              variant="outline"
-              isLoading={exportQuery.isFetching}
-              onClick={() => {
-                void exportResponses().catch((error: unknown) => {
-                  const description = error instanceof Error ? error.message : text.exportFailed;
-                  cmsToast.error(description);
-                });
-              }}
-            >
-              <Download aria-hidden />
-              {text.exportCsv}
-            </CmsActionButton>
+            {activeTab === "in-corso" ? null : (
+              <CmsActionButton
+                variant="outline"
+                isLoading={exportQuery.isFetching}
+                onClick={() => {
+                  void exportResponses().catch((error: unknown) => {
+                    const description = error instanceof Error ? error.message : text.exportFailed;
+                    cmsToast.error(description);
+                  });
+                }}
+              >
+                <Download aria-hidden />
+                {text.exportCsv}
+              </CmsActionButton>
+            )}
             <CmsActionButton
               variant="outline"
               onClick={() => router.push(cmsCrudRoutes.questionnaires.edit(questionnaire.id))}
@@ -144,6 +141,15 @@ export function CmsQuestionnaireResponsesScreen({
             initialData={initialSummary}
             onOpenResponse={setOpenResponseId}
           />
+        </div>
+      ) : activeTab === "in-corso" ? (
+        <div
+          role="tabpanel"
+          id={questionnaireResultsTabPanelId("in-corso")}
+          aria-labelledby={questionnaireResultsTabId("in-corso")}
+          className="cms-scroll min-h-0 flex-1 overflow-y-auto pr-1"
+        >
+          <QuestionnaireDraftsPanel questionnaire={questionnaire} />
         </div>
       ) : (
         <div

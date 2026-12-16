@@ -1,21 +1,28 @@
 import "server-only";
 
-import { ensureQuestionnaireResponder } from "@/lib/server/http/questionnaire-responder-cookie";
+import {
+  ensureQuestionnaireResponder,
+  readQuestionnaireResponderTokenHash,
+} from "@/lib/server/http/questionnaire-responder-cookie";
+import { publicQuestionnaireProgressDtoSchema } from "@/lib/server/modules/questionnaires/dto/drafts";
 import {
   publicQuestionnaireDtoSchema,
   publicQuestionnaireResponderDtoSchema,
   publicQuestionnaireResponderStatusDtoSchema,
   publicQuestionnaireSubmitDtoSchema,
 } from "@/lib/server/modules/questionnaires/dto/public";
+import { publicQuestionnaireProgressInputSchema } from "@/lib/server/modules/questionnaires/schema/drafts";
 import {
   publicQuestionnaireSlugInputSchema,
   publicQuestionnaireIdInputSchema,
   publicQuestionnaireSubmitInputSchema,
 } from "@/lib/server/modules/questionnaires/schema/public";
 import { questionnaireResponsesService } from "@/lib/server/modules/questionnaires/service";
+import { questionnaireDraftsService } from "@/lib/server/modules/questionnaires/service/drafts";
 import { publicQuestionnairesService } from "@/lib/server/modules/questionnaires/service/public";
 import { router } from "@/lib/server/trpc/init";
 import {
+  publicQuestionnaireProgressProcedure,
   publicQuestionnaireSubmitProcedure,
   publicReadProcedure,
   publicResponderProcedure,
@@ -50,6 +57,15 @@ export const publicQuestionnairesRouter = router({
         },
         publicQuestionnaireResponderStatusDtoSchema,
       );
+    }),
+  saveProgress: publicQuestionnaireProgressProcedure
+    .input(publicQuestionnaireProgressInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      const anonymousTokenHash = readQuestionnaireResponderTokenHash(ctx.request);
+      const result = anonymousTokenHash
+        ? await questionnaireDraftsService.saveProgress({ ...input, anonymousTokenHash })
+        : { saved: false };
+      return parseOutput(result, publicQuestionnaireProgressDtoSchema);
     }),
   submit: publicQuestionnaireSubmitProcedure
     .input(publicQuestionnaireSubmitInputSchema)

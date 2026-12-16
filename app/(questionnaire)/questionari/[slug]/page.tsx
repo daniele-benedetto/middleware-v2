@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PublicQuestionnairePage } from "@/components/public/pages/public-questionnaire-page";
+import { QuestionnaireIntroSkeleton } from "@/components/public/questionnaires/questionnaire-skeleton";
 import { i18n } from "@/lib/i18n";
 import { getPublicQuestionnairePageData } from "@/lib/public/server/questionnaire-page";
 import { getQuestionnaireResponderStatus } from "@/lib/public/server/questionnaire-responder";
@@ -38,18 +39,7 @@ async function Content({ params }: Props) {
 
 export default function PublicQuestionnaireRoute({ params }: Props) {
   return (
-    <Suspense
-      fallback={
-        <main
-          id="main-content"
-          className="flex flex-1 items-center justify-center"
-          role="status"
-          aria-busy="true"
-        >
-          {i18n.public.questionnaire.loading}
-        </main>
-      }
-    >
+    <Suspense fallback={<QuestionnaireIntroSkeleton />}>
       <Content params={params} />
     </Suspense>
   );

@@ -114,16 +114,17 @@ function repositories(
     submittedAt: new Date("2026-09-04T10:00:00.000Z"),
   }));
   const setFirstResponseAt = vi.fn(async () => undefined);
+  const deleteDraft = vi.fn(async () => undefined);
 
   const value: QuestionnaireResponseServiceRepositories = {
     getById: vi.fn(async () => record),
     getForAggregation: vi.fn(async () => record),
     withQuestionnaireForSubmission: async (_questionnaireId, operation) =>
-      operation(record, { createResponse, setFirstResponseAt }),
+      operation(record, { createResponse, setFirstResponseAt, deleteDraft }),
     listByQuestionnaireId: vi.fn(async () => responseRecords),
   };
 
-  return { value, createResponse, setFirstResponseAt };
+  return { value, createResponse, setFirstResponseAt, deleteDraft };
 }
 
 describe("questionnaire responses service", () => {
@@ -151,6 +152,22 @@ describe("questionnaire responses service", () => {
       }),
     );
     expect(mock.setFirstResponseAt).toHaveBeenCalledWith(ids.questionnaire);
+    expect(mock.deleteDraft).toHaveBeenCalledWith(ids.questionnaire, "hashed-token");
+  });
+
+  it("keeps the in-progress draft when the submission is rejected", async () => {
+    const mock = repositories();
+    const service = createQuestionnaireResponsesService(mock.value);
+
+    await expect(
+      service.submit({
+        questionnaireId: ids.questionnaire,
+        anonymousTokenHash: "hash",
+        answers: {},
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(mock.createResponse).not.toHaveBeenCalled();
+    expect(mock.deleteDraft).not.toHaveBeenCalled();
   });
 
   it("rejects submissions to a closed questionnaire", async () => {
