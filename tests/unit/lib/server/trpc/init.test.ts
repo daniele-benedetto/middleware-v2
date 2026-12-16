@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/server/http/api-error";
+import { readClientErrorDetails } from "@/lib/server/trpc/error-details";
 import { INVALID_INPUT_MESSAGE } from "@/lib/server/trpc/errors";
 import { publicProcedure, router } from "@/lib/server/trpc/init";
 import { parseOutput } from "@/lib/server/validation/output";
@@ -53,10 +54,14 @@ describe("publicProcedure error mapping", () => {
 
     expect(error.code).toBe("BAD_REQUEST");
     expect(error.message).toBe(INVALID_INPUT_MESSAGE);
-    expect(error.cause).toMatchObject({ fieldErrors: { slug: [expect.any(String)] } });
+    expect(readClientErrorDetails(error)).toMatchObject({
+      fieldErrors: { slug: [expect.any(String)] },
+    });
   });
 
   it("keeps output validation failures as INTERNAL_SERVER_ERROR", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
     const error = await captureTrpcError(createCaller().brokenOutput());
 
     expect(error.code).toBe("INTERNAL_SERVER_ERROR");

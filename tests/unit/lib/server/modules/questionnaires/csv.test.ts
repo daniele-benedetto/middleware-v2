@@ -89,6 +89,12 @@ describe("createQuestionnaireResponsesCsv", () => {
       },
     ]);
 
+    const [header, firstRow] = content.split("\r\n");
+
+    expect(header).toBe('"ID risposta","Inviata il","Versione schema","Profilo · Scelta"');
+    expect(firstRow).toBe(
+      '"00000000-0000-4000-8000-000000000001","2026-09-07T10:00:00.000Z","1","Si, grazie"',
+    );
     expect(content).toContain('"Profilo · Scelta"');
     expect(content).toContain('"Si, grazie"');
     expect(content).toContain('"\'=SUM(1,1)\n""test"""');

@@ -3,6 +3,7 @@ import "server-only";
 import { initTRPC } from "@trpc/server";
 import superjson from "superjson";
 
+import { readClientErrorDetails } from "@/lib/server/trpc/error-details";
 import { toTrpcError } from "@/lib/server/trpc/errors";
 
 import type { TrpcContext } from "@/lib/server/trpc/context";
@@ -10,17 +11,19 @@ import type { TrpcContext } from "@/lib/server/trpc/context";
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
-    if (error.cause) {
-      return {
-        ...shape,
-        data: {
-          ...shape.data,
-          details: error.cause,
-        },
-      };
+    const details = readClientErrorDetails(error);
+
+    if (details === undefined) {
+      return shape;
     }
 
-    return shape;
+    return {
+      ...shape,
+      data: {
+        ...shape.data,
+        details,
+      },
+    };
   },
 });
 

@@ -30,12 +30,12 @@ describe("createQuestionnaireDraftsCsv", () => {
     const [header] = createQuestionnaireDraftsCsv(draftsDefinition(), []).split("\r\n");
 
     expect(parseLine(header)).toEqual([
-      "Draft ID",
-      "Started at",
-      "Last activity at",
-      "Furthest section",
-      "Answered questions",
-      "Total questions",
+      "ID compilazione",
+      "Iniziata il",
+      "Ultima attività",
+      "Sezione raggiunta",
+      "Risposte date",
+      "Domande totali",
       "Lavoro · Lavori nel sociale?",
       "Lavoro · Ruolo",
       "Lavoro · Temi",

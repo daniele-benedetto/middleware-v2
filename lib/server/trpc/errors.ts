@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { ZodError } from "zod";
 
 import { ApiError } from "@/lib/server/http/api-error";
+import { TrpcErrorWithDetails, isClientErrorDetails } from "@/lib/server/trpc/error-details";
 
 const apiErrorCodeToTrpcCode: Record<ApiError["code"], TRPCError["code"]> = {
   VALIDATION_ERROR: "BAD_REQUEST",
@@ -19,12 +20,43 @@ const apiErrorCodeToTrpcCode: Record<ApiError["code"], TRPCError["code"]> = {
 
 export const INVALID_INPUT_MESSAGE = "Invalid input";
 
-function fromApiError(error: ApiError): TRPCError {
+function isServerSideApiError(error: ApiError) {
+  return error.status >= 500;
+}
+
+function fromServerSideApiError(error: ApiError): TRPCError {
+  console.error("SERVER_SIDE_API_ERROR", error);
+
   return new TRPCError({
     code: apiErrorCodeToTrpcCode[error.code],
     message: error.message,
-    cause: error.details,
   });
+}
+
+function fromClientSideApiError(error: ApiError): TRPCError {
+  const options = {
+    code: apiErrorCodeToTrpcCode[error.code],
+    message: error.message,
+    cause: error,
+  };
+
+  if (error.details === undefined) {
+    return new TRPCError(options);
+  }
+
+  if (!isClientErrorDetails(error.details)) {
+    console.error("UNSAFE_API_ERROR_DETAILS_DROPPED", error);
+
+    return new TRPCError(options);
+  }
+
+  return new TrpcErrorWithDetails({ ...options, details: error.details });
+}
+
+function fromApiError(error: ApiError): TRPCError {
+  return isServerSideApiError(error)
+    ? fromServerSideApiError(error)
+    : fromClientSideApiError(error);
 }
 
 function fromInputValidationError(error: ZodError): TRPCError {
