@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { PublicStaticPage } from "@/components/public/pages/public-static-page";
+import { PublicPageFallback } from "@/components/public/public-page-fallback";
 import { i18n } from "@/lib/i18n";
 import { getPublicStaticPageData } from "@/lib/public/server/page";
 import { buildPageMetadata } from "@/lib/seo";
@@ -44,5 +46,9 @@ async function PublicStaticPageRouteContent({ params }: PublicStaticPageRoutePro
 }
 
 export default function PublicStaticPageRoute({ params }: PublicStaticPageRouteProps) {
-  return <PublicStaticPageRouteContent params={params} />;
+  return (
+    <Suspense fallback={<PublicPageFallback />}>
+      <PublicStaticPageRouteContent params={params} />
+    </Suspense>
+  );
 }

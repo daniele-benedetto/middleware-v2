@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { ArticleListenPage } from "@/components/public/listen/article-listen-page";
+import { PublicPageFallback } from "@/components/public/public-page-fallback";
 import { i18n } from "@/lib/i18n";
 import {
   getPublicArticleListenChunks,
@@ -54,5 +56,9 @@ export async function generateMetadata({
 }
 
 export default function PublicArticleListenRoute({ params }: PublicArticleListenRouteProps) {
-  return <PublicArticleListenRouteContent params={params} />;
+  return (
+    <Suspense fallback={<PublicPageFallback />}>
+      <PublicArticleListenRouteContent params={params} />
+    </Suspense>
+  );
 }

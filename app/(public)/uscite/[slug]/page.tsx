@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { PublicIssuePage as PublicIssuePageView } from "@/components/public/pages/public-issue-page";
+import { PublicPageFallback } from "@/components/public/public-page-fallback";
 import { i18n } from "@/lib/i18n";
 import { getPublicIssuePageData } from "@/lib/public/server/issue-page";
 import { buildPageMetadata } from "@/lib/seo";
@@ -51,5 +53,9 @@ async function PublicIssueRouteContent({ params }: PublicIssuePageProps) {
 }
 
 export default function PublicIssueRoute({ params }: PublicIssuePageProps) {
-  return <PublicIssueRouteContent params={params} />;
+  return (
+    <Suspense fallback={<PublicPageFallback />}>
+      <PublicIssueRouteContent params={params} />
+    </Suspense>
+  );
 }

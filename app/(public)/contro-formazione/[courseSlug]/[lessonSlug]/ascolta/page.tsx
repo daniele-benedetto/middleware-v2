@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { LessonListenPage } from "@/components/public/listen/lesson-listen-page";
+import { PublicPageFallback } from "@/components/public/public-page-fallback";
 import { i18n } from "@/lib/i18n";
 import {
   getPublicLessonListenChunks,
@@ -53,5 +55,9 @@ export async function generateMetadata({
 }
 
 export default function PublicLessonListenRoute({ params }: PublicLessonListenRouteProps) {
-  return <PublicLessonListenRouteContent params={params} />;
+  return (
+    <Suspense fallback={<PublicPageFallback />}>
+      <PublicLessonListenRouteContent params={params} />
+    </Suspense>
+  );
 }

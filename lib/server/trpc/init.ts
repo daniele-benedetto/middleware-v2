@@ -25,17 +25,13 @@ const t = initTRPC.context<TrpcContext>().create({
 });
 
 const mapApiErrorMiddleware = t.middleware(async ({ next }) => {
-  try {
-    const result = await next();
+  const result = await next();
 
-    if (!result.ok) {
-      throw toTrpcError(result.error.cause ?? result.error);
-    }
-
-    return result;
-  } catch (error) {
-    throw toTrpcError(error);
+  if (!result.ok) {
+    throw toTrpcError(result.error);
   }
+
+  return result;
 });
 
 export const trpc = t;

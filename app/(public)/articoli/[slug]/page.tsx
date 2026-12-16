@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { PublicArticlePage } from "@/components/public/pages/public-article-page";
+import { PublicPageFallback } from "@/components/public/public-page-fallback";
 import { i18n } from "@/lib/i18n";
 import { getPublicArticlePageData } from "@/lib/public/server/article-page";
 import { buildArticleMetadata, buildPageMetadata } from "@/lib/seo";
@@ -52,5 +54,9 @@ async function PublicArticleRouteContent({ params }: PublicArticleRouteProps) {
 }
 
 export default function PublicArticleRoute({ params }: PublicArticleRouteProps) {
-  return <PublicArticleRouteContent params={params} />;
+  return (
+    <Suspense fallback={<PublicPageFallback />}>
+      <PublicArticleRouteContent params={params} />
+    </Suspense>
+  );
 }

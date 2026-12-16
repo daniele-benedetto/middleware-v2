@@ -1,6 +1,7 @@
 import "server-only";
 
 import { TRPCError } from "@trpc/server";
+import { ZodError } from "zod";
 
 import { ApiError } from "@/lib/server/http/api-error";
 
@@ -16,23 +17,59 @@ const apiErrorCodeToTrpcCode: Record<ApiError["code"], TRPCError["code"]> = {
   INTERNAL_ERROR: "INTERNAL_SERVER_ERROR",
 };
 
-export function toTrpcError(error: unknown): TRPCError {
-  if (error instanceof TRPCError) {
-    return error;
-  }
+export const INVALID_INPUT_MESSAGE = "Invalid input";
 
-  if (error instanceof ApiError) {
-    return new TRPCError({
-      code: apiErrorCodeToTrpcCode[error.code],
-      message: error.message,
-      cause: error.details,
-    });
-  }
+function fromApiError(error: ApiError): TRPCError {
+  return new TRPCError({
+    code: apiErrorCodeToTrpcCode[error.code],
+    message: error.message,
+    cause: error.details,
+  });
+}
 
+function fromInputValidationError(error: ZodError): TRPCError {
+  return fromApiError(
+    new ApiError(400, "VALIDATION_ERROR", INVALID_INPUT_MESSAGE, error.flatten()),
+  );
+}
+
+function fromUnexpectedError(error: unknown): TRPCError {
   console.error("UNEXPECTED_TRPC_ERROR", error);
 
   return new TRPCError({
     code: "INTERNAL_SERVER_ERROR",
     message: "Unexpected server error",
   });
+}
+
+function isInputValidationError(error: TRPCError): error is TRPCError & { cause: ZodError } {
+  return error.code === "BAD_REQUEST" && error.cause instanceof ZodError;
+}
+
+function fromTrpcError(error: TRPCError): TRPCError {
+  if (isInputValidationError(error)) {
+    return fromInputValidationError(error.cause);
+  }
+
+  if (error.code !== "INTERNAL_SERVER_ERROR" || !error.cause) {
+    return error;
+  }
+
+  if (error.cause instanceof ApiError) {
+    return fromApiError(error.cause);
+  }
+
+  return fromUnexpectedError(error.cause);
+}
+
+export function toTrpcError(error: unknown): TRPCError {
+  if (error instanceof TRPCError) {
+    return fromTrpcError(error);
+  }
+
+  if (error instanceof ApiError) {
+    return fromApiError(error);
+  }
+
+  return fromUnexpectedError(error);
 }

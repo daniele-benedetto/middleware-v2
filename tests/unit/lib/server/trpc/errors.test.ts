@@ -1,8 +1,19 @@
 import { TRPCError } from "@trpc/server";
+import { z } from "zod";
 
 import { createCmsDomainErrorDetails } from "@/lib/cms/errors/domain-error-details";
 import { ApiError } from "@/lib/server/http/api-error";
-import { toTrpcError } from "@/lib/server/trpc/errors";
+import { INVALID_INPUT_MESSAGE, toTrpcError } from "@/lib/server/trpc/errors";
+
+function captureZodError(schema: z.ZodType, value: unknown) {
+  const result = schema.safeParse(value);
+
+  if (result.success) {
+    throw new Error("Expected schema validation to fail");
+  }
+
+  return result.error;
+}
 
 describe("toTrpcError", () => {
   it("returns an existing TRPCError unchanged", () => {
@@ -39,5 +50,58 @@ describe("toTrpcError", () => {
     expect(error.code).toBe("INTERNAL_SERVER_ERROR");
     expect(error.message).toBe("Unexpected server error");
     expect(consoleErrorSpy).toHaveBeenCalledWith("UNEXPECTED_TRPC_ERROR", expect.any(Error));
+  });
+
+  it("maps input validation failures to BAD_REQUEST with flattened details", () => {
+    const zodError = captureZodError(z.object({ slug: z.string().min(1) }), { slug: "" });
+
+    const error = toTrpcError(new TRPCError({ code: "BAD_REQUEST", cause: zodError }));
+
+    expect(error.code).toBe("BAD_REQUEST");
+    expect(error.message).toBe(INVALID_INPUT_MESSAGE);
+    expect(error.cause).toMatchObject({ fieldErrors: { slug: [expect.any(String)] } });
+    expect(error.cause).not.toBeInstanceOf(z.ZodError);
+  });
+
+  it("unwraps ApiErrors thrown inside a procedure", () => {
+    const error = toTrpcError(
+      new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        cause: new ApiError(409, "CONFLICT", "Already submitted"),
+      }),
+    );
+
+    expect(error.code).toBe("CONFLICT");
+    expect(error.message).toBe("Already submitted");
+  });
+
+  it("keeps output validation failures as INTERNAL_SERVER_ERROR", () => {
+    const error = toTrpcError(
+      new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        cause: new ApiError(500, "INTERNAL_ERROR", "Response validation failed", {}),
+      }),
+    );
+
+    expect(error.code).toBe("INTERNAL_SERVER_ERROR");
+    expect(error.message).toBe("Response validation failed");
+  });
+
+  it("hides unexpected errors wrapped by tRPC behind a generic message", () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const zodError = captureZodError(z.string(), 1);
+
+    const error = toTrpcError(new TRPCError({ code: "INTERNAL_SERVER_ERROR", cause: zodError }));
+
+    expect(error.code).toBe("INTERNAL_SERVER_ERROR");
+    expect(error.message).toBe("Unexpected server error");
+    expect(error.cause).toBeUndefined();
+    expect(consoleErrorSpy).toHaveBeenCalledWith("UNEXPECTED_TRPC_ERROR", zodError);
+  });
+
+  it("keeps TRPCErrors raised with an explicit client code", () => {
+    const error = new TRPCError({ code: "UNAUTHORIZED", message: "Authentication required" });
+
+    expect(toTrpcError(error)).toBe(error);
   });
 });

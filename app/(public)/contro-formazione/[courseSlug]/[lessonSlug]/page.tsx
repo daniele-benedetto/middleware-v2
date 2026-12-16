@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { PublicLessonPage } from "@/components/public/pages/public-lesson-page";
+import { PublicPageFallback } from "@/components/public/public-page-fallback";
 import { i18n } from "@/lib/i18n";
 import { getPublicLessonPageData } from "@/lib/public/server/course-page";
 import { buildLessonMetadata, buildPageMetadata } from "@/lib/seo";
@@ -57,5 +59,9 @@ async function PublicLessonRouteContent({ params }: PublicLessonRouteProps) {
 }
 
 export default function PublicLessonRoute({ params }: PublicLessonRouteProps) {
-  return <PublicLessonRouteContent params={params} />;
+  return (
+    <Suspense fallback={<PublicPageFallback />}>
+      <PublicLessonRouteContent params={params} />
+    </Suspense>
+  );
 }
