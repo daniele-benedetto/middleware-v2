@@ -1,8 +1,13 @@
 import { pathToFileURL } from "node:url";
 
-import { baseCopy, createQuestionnaireBuilder, createQuestionnaireUpsertSql } from "./builder.ts";
+import {
+  baseCopy,
+  createDescriptionRich,
+  createQuestionnaireBuilder,
+  createQuestionnaireUpsertSql,
+} from "./builder.ts";
 
-import type { ChoiceSettings, OptionEntry, Rule, Step } from "./builder.ts";
+import type { ChoiceSettings, Field, OptionEntry, Rule, Step } from "./builder.ts";
 
 export const LAVORO_SOCIALE_V7_SLUG = "lavoro-sociale-modena-v7";
 
@@ -25,7 +30,6 @@ export { alternativeId, fieldId, optionId };
 
 const NO_NAMES = "Senza nomi né dettagli che facciano riconoscere qualcuno.";
 const MANY_ANSWERS = "Puoi scegliere più risposte.";
-const LAST_YEAR = "Pensa all’ultimo anno.";
 const NO_ANSWER: OptionEntry = ["preferisco-non-rispondere", "Preferisco non rispondere"];
 const DONT_KNOW: OptionEntry = ["non-so", "Non lo so"];
 const YES_NO: readonly OptionEntry[] = [
@@ -36,6 +40,7 @@ const YES_NO: readonly OptionEntry[] = [
 const currently = isOneOf("attivita", "adesso");
 const inThePast = isOneOf("attivita", "passato");
 
+const EMPLOYED = ["indeterminato", "termine", "dipendente-nonso"];
 const PAID = [
   "indeterminato",
   "termine",
@@ -80,6 +85,10 @@ const frequency: readonly OptionEntry[] = [
 ];
 
 function openQuestion(key: string, label: string, maxLength: number, visibleWhen?: Rule) {
+  return text(key, label, maxLength, { visibleWhen });
+}
+
+function story(key: string, label: string, maxLength: number, visibleWhen?: Rule) {
   return text(key, label, maxLength, { description: NO_NAMES, visibleWhen });
 }
 
@@ -97,7 +106,6 @@ function pick(
     description: MANY_ANSWERS,
     other: "Altro",
     ordered: true,
-    required: false,
     ...settings,
   });
 }
@@ -111,7 +119,6 @@ function choose(
   return single(key, label, entries, {
     other: "Altro",
     ordered: true,
-    required: false,
     ...settings,
   });
 }
@@ -122,7 +129,11 @@ function scale(
   entries: readonly OptionEntry[],
   settings: ChoiceSettings = {},
 ) {
-  return single(key, label, entries, { ordered: true, required: false, ...settings });
+  return single(key, label, entries, { ordered: true, ...settings });
+}
+
+function optional(field: Field): Field {
+  return { ...field, required: false };
 }
 
 function startSection(): Step {
@@ -140,11 +151,20 @@ function startSection(): Step {
           ["mai", "No"],
         ],
         {
-          description: "Conta anche volontariato, servizio civile e tirocinio.",
+          description: "Vale anche se fai volontariato, servizio civile o tirocinio.",
           ordered: true,
         },
       ),
-      shortAnswer("quanto-tempo-fa", "Da quanto hai smesso?", inThePast),
+      scale(
+        "quanto-tempo-fa",
+        "Da quanto hai smesso?",
+        [
+          ["meno-1", "Meno di un anno"],
+          ["1-3", "Da 1 a 3 anni"],
+          ["oltre-3", "Più di 3 anni"],
+        ],
+        { visibleWhen: inThePast },
+      ),
     ],
   };
 }
@@ -153,36 +173,20 @@ function activitySection(): Step {
   return {
     id: stepId("la-tua-attivita"),
     title: "Il tuo lavoro",
+    description: "Se ne hai più di uno, pensa a quello principale.",
     fields: [
-      baseField(
-        "attivita-attuale",
-        "information",
-        "Da qui in poi pensa al lavoro che fai adesso.",
-        { required: false, visibleWhen: currently },
-      ),
-      baseField(
-        "ultima-attivita",
-        "information",
-        "Da qui in poi pensa all’ultimo lavoro che hai fatto.",
-        { required: false, visibleWhen: inThePast },
-      ),
-      pick(
-        "cosa-fai",
-        "Di cosa ti occupi, o ti occupavi?",
-        [
-          ["educazione", "Educazione e formazione"],
-          ["cura", "Assistenza e cura"],
-          ["ascolto", "Ascolto, accoglienza e orientamento"],
-          ["mediazione", "Mediazione linguistica e culturale"],
-          ["strada", "Lavoro di strada e aiuti materiali"],
-          ["cultura", "Cultura, sport e aggregazione"],
-          ["spazi", "Gestione di spazi"],
-          ["coordinamento", "Coordinamento e progettazione"],
-          ["amministrazione", "Amministrazione e comunicazione"],
-          ["logistica", "Pulizie, manutenzione e logistica"],
-        ],
-        { required: true },
-      ),
+      pick("cosa-fai", "Di cosa ti occupi, o ti occupavi?", [
+        ["educazione", "Educazione e formazione"],
+        ["cura", "Assistenza e cura"],
+        ["ascolto", "Ascolto, accoglienza e orientamento"],
+        ["mediazione", "Mediazione linguistica e culturale"],
+        ["strada", "Lavoro di strada e aiuti materiali"],
+        ["cultura", "Cultura, sport e aggregazione"],
+        ["spazi", "Gestione di spazi"],
+        ["coordinamento", "Coordinamento e progettazione"],
+        ["amministrazione", "Amministrazione e comunicazione"],
+        ["logistica", "Pulizie, manutenzione e logistica"],
+      ]),
       single(
         "contratto",
         "Con che contratto?",
@@ -202,18 +206,15 @@ function activitySection(): Step {
         ],
         { ordered: true },
       ),
-      scale("bando", "Il tuo progetto ha una scadenza?", [
-        ["scadenza", "Sì, dipende da un bando"],
+      scale("bando", "Il progetto si regge, o si reggeva, su un bando?", [
+        ["scadenza", "Sì, finisce con il bando"],
         ["stabile", "No, è stabile"],
         DONT_KNOW,
       ]),
-      scale("assicurazione", "L’organizzazione ti assicura?", [...YES_NO, DONT_KNOW], {
+      scale("assicurazione", "Sei assicurato o assicurata?", [...YES_NO, DONT_KNOW], {
         visibleWhen: isOneOf("contratto", "volontariato"),
       }),
-      scale("socio", "Sei socio o socia?", YES_NO, {
-        visibleWhen: isOneOf("contratto", "volontariato"),
-      }),
-      scale("sindacato", "Dove lavori c’è un sindacato?", YES_NO),
+      scale("sindacato", "Dove lavori, o lavoravi, c’è un sindacato?", [...YES_NO, DONT_KNOW]),
       shortAnswer("sindacato-quale", "Quale?", isOneOf("sindacato", "si")),
     ],
   };
@@ -226,7 +227,7 @@ function placeSection(): Step {
     fields: [
       single(
         "organizzazione",
-        "Per chi lavori?",
+        "Per chi lavori, o lavoravi?",
         [
           ["cooperativa", "Cooperativa sociale"],
           ["associazione", "Associazione"],
@@ -238,11 +239,13 @@ function placeSection(): Step {
           ["per-conto-mio", "Per conto mio"],
         ],
         {
-          description: "Chi ti assume o con chi fai volontariato.",
           other: "Altro",
           ordered: true,
         },
       ),
+      scale("socio", "Sei, o eri, socio o socia?", [...YES_NO, DONT_KNOW], {
+        visibleWhen: isOneOf("organizzazione", "cooperativa", "associazione"),
+      }),
       multiple(
         "zona-attivita",
         "In che zona?",
@@ -268,10 +271,10 @@ function stoppedSection(): Step {
         ["compenso", "Pagavano poco"],
         ["orari", "Orari"],
         ["carico", "Troppo lavoro"],
-        ["disaccordi", "Disaccordi"],
+        ["disaccordi", "Contrasti con responsabili o colleghi"],
         ["altro-lavoro", "Ho trovato altro"],
         ["cura", "Dovevo occuparmi di qualcuno"],
-        ["studi", "Sono finiti gli studi"],
+        ["studi", "Ho finito di studiare"],
         ["scelta", "Scelta personale"],
       ]),
     ],
@@ -285,15 +288,11 @@ function timeAndMoneySection(): Step {
     description: "Pensa a una settimana normale.",
     visibleWhen: currently,
     fields: [
-      decimal(
-        "ore-previste",
-        "Quante ore a settimana dovresti fare?",
-        [["nessun-orario", "Non ci sono ore fissate"]],
-        { required: false },
-      ),
+      decimal("ore-previste", "Quante ore a settimana dovresti fare?", [
+        ["nessun-orario", "Non ho ore fissate"],
+      ]),
       decimal("ore-reali", "E quante ne fai davvero?", [], {
         description: "Conta anche riunioni, messaggi, preparazione e spostamenti.",
-        required: false,
       }),
       choose(
         "organizzazione-tempo",
@@ -314,7 +313,7 @@ function timeAndMoneySection(): Step {
           ["no", "No"],
           ["nessuna", "Non faccio ore in più"],
         ],
-        { visibleWhen: isOneOf("contratto", ...PAID, ...ALLOWANCE) },
+        { visibleWhen: isOneOf("contratto", ...EMPLOYED, "nero", "altro-pagato", ...ALLOWANCE) },
       ),
       scale(
         "compenso",
@@ -328,7 +327,7 @@ function timeAndMoneySection(): Step {
           NO_ANSWER,
         ],
         {
-          description: "Netto. Con la partita IVA, quello che fatturi.",
+          description: "Netto, quello che ti arriva davvero.",
           visibleWhen: isOneOf("contratto", ...PAID),
         },
       ),
@@ -349,11 +348,11 @@ function timeAndMoneySection(): Step {
         "Ti pagano in ritardo?",
         [
           ["no", "No"],
-          ["ritardo", "Sì, ma poi pagano"],
+          ["ritardo", "Sì, ma alla fine pagano"],
           ["debito", "Sì, e mi devono ancora dei soldi"],
           NO_ANSWER,
         ],
-        { description: LAST_YEAR, visibleWhen: isOneOf("contratto", ...PAID, ...ALLOWANCE) },
+        { visibleWhen: isOneOf("contratto", ...PAID, ...ALLOWANCE) },
       ),
     ],
   };
@@ -365,16 +364,16 @@ function tasksSection(): Step {
     title: "Compiti e decisioni",
     visibleWhen: currently,
     fields: [
-      pick("mansioni", "Quali sono le tue mansioni?", [
+      pick("mansioni", "Su cosa passi le tue ore?", [
         ["utenti", "Stare con gli utenti"],
         ["preparare", "Preparare le attività"],
-        ["riunioni", "Riunioni e coordinamento"],
-        ["documenti", "Relazioni e documenti"],
+        ["riunioni", "Fare riunioni"],
+        ["documenti", "Scrivere relazioni e documenti"],
         ["turni", "Organizzare turni e persone"],
         ["fondi", "Cercare fondi e scrivere bandi"],
-        ["comunicazione", "Comunicazione"],
-        ["accompagnamenti", "Accompagnamenti"],
-        ["pulizie", "Pulizie e manutenzione"],
+        ["comunicazione", "Fare comunicazione"],
+        ["accompagnamenti", "Accompagnare le persone"],
+        ["pulizie", "Pulire e sistemare"],
       ]),
       pick(
         "con-chi",
@@ -390,7 +389,7 @@ function tasksSection(): Step {
       ),
       scale(
         "quanti",
-        "Quanti siete, te compreso?",
+        "Quanti siete, contando anche te?",
         [
           ["2-5", "Da 2 a 5"],
           ["6-15", "Da 6 a 15"],
@@ -406,11 +405,11 @@ function tasksSection(): Step {
           ["di-meno", "Sì, ma si farebbe meno"],
           ["si-fermerebbe", "No, si fermerebbe"],
         ],
-        { visibleWhen: includesAny("con-chi", "volontari") },
+        { required: false, visibleWhen: includesAny("con-chi", "volontari") },
       ),
-      scale("fuori-incarico", "Fai cose fuori dal tuo incarico?", [
+      scale("fuori-incarico", "Ti capita di fare cose che non toccano a te?", [
         ...frequency,
-        ["nessun-incarico", "Non ho un incarico definito"],
+        ["nessun-incarico", "Non è chiaro cosa tocca a me"],
       ]),
       openQuestion(
         "quali-cose",
@@ -418,7 +417,7 @@ function tasksSection(): Step {
         400,
         isOneOf("fuori-incarico", "spesso", "ogni-tanto"),
       ),
-      choose("formazione", "Ti hanno dato una formazione per quello che fai?", [
+      choose("formazione", "Ti hanno formato per quello che fai?", [
         ["pagata", "Sì, pagata e in orario di lavoro"],
         ["a-mie-spese", "Sì, ma nel mio tempo o a mie spese"],
         ["imparato-facendo", "No, ho imparato facendo"],
@@ -426,7 +425,7 @@ function tasksSection(): Step {
       ]),
       pick("decidi", "Su cosa decidi davvero?", decisionAreas, {
         description:
-          "Anche insieme ad altri, ma non se dai solo un parere. Puoi scegliere più risposte.",
+          "Conta anche se decidi insieme ad altri, non se dai solo un parere. Puoi scegliere più risposte.",
         exclusive: ["niente"],
       }),
       choose("come-sai-decisioni", "Come scopri le decisioni che ti riguardano?", [
@@ -440,19 +439,17 @@ function tasksSection(): Step {
 }
 
 function askedMoreSection(): Step {
-  const askedMore = isOneOf("chiesto-di-piu", "spesso", "ogni-tanto");
+  const askedMore = isOneOf("chiesto-di-piu", "spesso", "ogni-tanto", "nessun-accordo");
   return {
     id: stepId("quando-ti-chiedono-di-piu"),
     title: "Quando ti chiedono di più",
     visibleWhen: currently,
     fields: [
-      scale(
-        "chiesto-di-piu",
-        "Ti chiedono più di quello concordato?",
-        [...frequency, ["nessun-accordo", "Non ci sono accordi chiari"]],
-        { description: LAST_YEAR },
-      ),
-      scale("carico-normale", "Secondo te, il tuo carico di lavoro è normale?", [
+      scale("chiesto-di-piu", "Ti chiedono più di quello concordato?", [
+        ...frequency,
+        ["nessun-accordo", "Non ci sono accordi chiari"],
+      ]),
+      scale("carico-normale", "Ti sembra normale quanto lavori?", [
         ["normale", "Sì, il lavoro è questo"],
         ["funziona-cosi", "No, ma qui funziona così"],
         ["da-cambiare", "No, e andrebbe cambiato"],
@@ -482,23 +479,18 @@ function askedMoreSection(): Step {
       ),
       pick(
         "perche-accettato",
-        "Quando accetti, perché lo fai?",
+        "Quando dici di sì, perché lo fai?",
         [
           ["interesse", "Mi interessa"],
-          ["guadagno", "Per guadagnare"],
+          ["guadagno", "Per i soldi"],
           ["utenti", "Per non lasciare soli gli utenti"],
-          ["colleghi", "Per i colleghi"],
+          ["colleghi", "Per non scaricare i colleghi"],
           ["paura", "Per paura delle conseguenze"],
           ["nessuna-scelta", "Non ho scelta"],
         ],
         { visibleWhen: isOneOf("detto-no", "a-volte", "sempre-accettato") },
       ),
-      openQuestion(
-        "racconto-di-piu",
-        "Racconta l’ultima volta che ti hanno chiesto di più.",
-        600,
-        askedMore,
-      ),
+      story("racconto-di-piu", "Ci racconti l’ultima volta che è successo?", 600, askedMore),
     ],
   };
 }
@@ -522,17 +514,17 @@ function resourcesSection(): Step {
           ["donazioni", "Donazioni"],
           DONT_KNOW,
         ],
-        { exclusive: [DONT_KNOW[0]] },
+        { exclusive: [DONT_KNOW[0]], required: false },
       ),
-      scale(
-        "risorse-bastano",
-        "Secondo te, le risorse bastano?",
-        [["si", "Sì"], ["no", "No"], ["dipende", "Dipende"], DONT_KNOW],
-        { description: "Persone, soldi, tempo, spazi, materiali." },
-      ),
+      scale("risorse-bastano", "Avete quello che serve per lavorare bene?", [
+        ["si", "Sì"],
+        ["no", "No"],
+        ["dipende", "Dipende"],
+        DONT_KNOW,
+      ]),
       pick(
         "mancato",
-        "Cosa manca?",
+        "Cosa vi manca?",
         [
           ["pagati", "Persone pagate"],
           ["volontari", "Volontari"],
@@ -551,34 +543,34 @@ function resourcesSection(): Step {
         [
           ["ore-gratis", "Ore in più non pagate"],
           ["tasca-nostra", "Soldi di tasca nostra"],
-          ["diviso-lavoro", "Ci siamo divisi il lavoro diversamente"],
+          ["diviso-lavoro", "Ci siamo riorganizzati"],
           ["fatto-meno", "Abbiamo fatto meno o rinviato"],
-          ["ottenuto", "Abbiamo chiesto e ottenuto risorse"],
+          ["ottenuto", "Abbiamo chiesto e ottenuto di più"],
         ],
         { visibleWhen: lacking },
       ),
       pick(
         "dove-ne-parlate",
-        "Quando c’è un problema di lavoro, dove ne parlate?",
+        "Quando qualcosa non va, dove ne parlate?",
         [
           ["equipe", "In riunione d’équipe"],
           ["sindacato", "Con il sindacato"],
           ["responsabile", "Con un responsabile"],
           ["personale", "Con l’ufficio del personale"],
-          ["informale", "Tra noi, in modo informale"],
-          ["niente", "Niente"],
+          ["informale", "Tra colleghi, fuori dalle riunioni"],
+          ["niente", "Da nessuna parte"],
         ],
         { exclusive: ["niente"] },
       ),
       openQuestion(
         "perche-informale",
-        "Perché in modo informale?",
+        "Perché ne parlate tra voi?",
         400,
         includesAny("dove-ne-parlate", "informale"),
       ),
-      openQuestion(
+      story(
         "racconto-problema",
-        "Racconta un problema che avete affrontato insieme.",
+        "Ci racconti un problema che avete affrontato insieme?",
         600,
         includesAny(
           "dove-ne-parlate",
@@ -594,27 +586,28 @@ function resourcesSection(): Step {
 }
 
 function peopleSection(): Step {
+  const withUsers = isOneOf("contatto-utenti", "si");
   const askedBeyond = isOneOf("richieste-utenti", "spesso", "ogni-tanto");
   return {
     id: stepId("colleghi-e-utenti"),
     title: "Colleghi e utenti",
     visibleWhen: currently,
     fields: [
-      scale("altre-realta", "Ti confronti con colleghi di altre realtà?", [
+      scale("altre-realta", "Parli mai con chi fa il tuo lavoro in altre realtà?", [
         ["spesso", "Spesso"],
         ["ogni-tanto", "Ogni tanto"],
-        ["no-conosco", "No, anche se ne conosco"],
+        ["no-conosco", "No, anche se conosco qualcuno"],
         ["no-nessuno", "No, non conosco nessuno"],
       ]),
-      openQuestion("utenti", "Con che utenti lavori?", 400),
-      scale("richieste-utenti", "Gli utenti ti chiedono più di quello previsto?", [
-        ...frequency,
-        ["nessun-contatto", "Non ho contatti con gli utenti"],
-      ]),
-      openQuestion("cosa-chiedono", "Cosa ti chiedono?", 400, askedBeyond),
+      scale("contatto-utenti", "Lavori a contatto con gli utenti?", YES_NO),
+      openQuestion("utenti", "Con che utenti lavori?", 400, withUsers),
+      scale("richieste-utenti", "Gli utenti ti chiedono più del previsto?", frequency, {
+        visibleWhen: withUsers,
+      }),
+      story("cosa-chiedono", "Cosa ti chiedono?", 400, askedBeyond),
       pick(
         "chi-decide",
-        "Chi decide cosa fare?",
+        "Chi decide cosa fare con queste richieste?",
         [
           ["io", "Io"],
           ["gruppo", "Il gruppo di lavoro"],
@@ -622,13 +615,18 @@ function peopleSection(): Step {
           ["ente-pubblico", "Un ente pubblico"],
           ["regole", "Le regole del progetto"],
           ["insieme", "Noi, insieme agli utenti"],
-          ["nessuno", "Nessuno: la richiesta resta lì"],
+          ["nessuno", "Nessuno, resta tutto in sospeso"],
           DONT_KNOW,
         ],
         { exclusive: ["nessuno", DONT_KNOW[0]], visibleWhen: askedBeyond },
       ),
       shortAnswer("ente-quale", "Quale ente?", includesAny("chi-decide", "ente-pubblico")),
-      scale("cambiare-insieme", "Con gli utenti avete mai provato a cambiare qualcosa?", YES_NO),
+      scale(
+        "cambiare-insieme",
+        "Avete mai provato a cambiare qualcosa insieme agli utenti?",
+        YES_NO,
+        { visibleWhen: withUsers },
+      ),
     ],
   };
 }
@@ -639,7 +637,7 @@ function motivesSection(): Step {
     title: "Perché lo fai, cosa cambieresti",
     visibleWhen: currently,
     fields: [
-      scale("soddisfazione", "Il tuo lavoro ti soddisfa?", [
+      scale("soddisfazione", "Sei contento o contenta del tuo lavoro?", [
         ["si", "Sì"],
         ["in-parte", "In parte"],
         ["no", "No"],
@@ -654,21 +652,21 @@ function motivesSection(): Step {
         "perche-continui",
         "Perché continui a farlo?",
         [
-          ["reddito", "Il reddito"],
+          ["reddito", "Mi servono i soldi"],
           ["futuro", "Mi serve per il futuro"],
-          ["esperienza", "Esperienza e competenze"],
-          ["valori", "I miei valori"],
+          ["esperienza", "Imparo"],
+          ["valori", "Ci credo"],
           ["piace", "Mi piace"],
-          ["quartiere", "Il quartiere"],
-          ["persone", "Le persone"],
+          ["quartiere", "Ci tengo al quartiere"],
+          ["persone", "Le persone con cui lavoro"],
           ["responsabilita", "Sento una responsabilità"],
           ["nessuna-alternativa", "Non ho alternative"],
         ],
-        { description: "Al massimo tre risposte.", maxSelections: 3 },
+        { description: "Scegline fino a tre.", maxSelections: 3 },
       ),
       pick(
         "cosa-cambieresti",
-        "Cosa cambieresti per primo?",
+        "Cosa cambieresti prima di tutto?",
         [
           ["compenso", "Compenso"],
           ["stabilita", "Stabilità"],
@@ -681,7 +679,7 @@ function motivesSection(): Step {
           ["rapporti", "Rapporti con gli altri"],
           ["niente", "Niente"],
         ],
-        { description: "Al massimo due risposte.", exclusive: ["niente"], maxSelections: 2 },
+        { description: "Scegline fino a due.", exclusive: ["niente"], maxSelections: 2 },
       ),
     ],
   };
@@ -691,7 +689,7 @@ function aboutYouSection(): Step {
   return {
     id: stepId("su-di-te"),
     title: "Su di te",
-    description: "Puoi saltare queste domande.",
+    description: "Servono a capire chi ha risposto. Puoi saltarle.",
     fields: [
       pick(
         "altre-attivita",
@@ -703,8 +701,7 @@ function aboutYouSection(): Step {
         ],
         { exclusive: ["no"], visibleWhen: currently },
       ),
-      scale("attivita-passate", "Prima hai lavorato altrove nel sociale?", YES_NO),
-      openQuestion("racconto-esperienza", "Vuoi raccontarci la tua esperienza?", 1000),
+      scale("attivita-passate", "Prima di questo, hai lavorato altrove nel sociale?", YES_NO),
       scale("quartiere", "In che zona abiti?", [
         ...zones,
         ["fuori-modena", "Fuori Modena"],
@@ -718,7 +715,7 @@ function aboutYouSection(): Step {
           ["altri-lavori", "Altri lavori"],
           ["pensione", "Pensione"],
           ["sussidi", "Borsa di studio o sussidi"],
-          ["aiuto", "Aiuto di altre persone"],
+          ["aiuto", "Mi aiuta la famiglia o qualcun altro"],
           ["risparmi", "Risparmi"],
           NO_ANSWER,
         ],
@@ -739,21 +736,26 @@ function aboutYouSection(): Step {
         ["non-binario", "Non binario"],
         NO_ANSWER,
       ]),
-    ],
+    ].map(optional),
   };
 }
 
 function questionsSection(): Step {
   return {
     id: stepId("le-tue-domande"),
-    title: "Le tue domande",
+    title: "Con parole tue",
     fields: [
+      story("racconto-esperienza", "Vuoi raccontarci la tua esperienza?", 1000),
       openQuestion(
         "domanda-altre-realta",
         "Che domanda faresti a chi fa il tuo lavoro altrove?",
         600,
       ),
-      openQuestion("cosa-non-abbiamo-chiesto", "Cosa non ti abbiamo chiesto?", 1500),
+      story(
+        "cosa-non-abbiamo-chiesto",
+        "C’è qualcosa che non ti abbiamo chiesto e vuoi dirci?",
+        1500,
+      ),
     ],
   };
 }
@@ -766,17 +768,17 @@ function contactSection(): Step {
       baseField(
         "uso-recapito",
         "information",
-        "Se vuoi, lasciaci un’e-mail o un numero di telefono. Li usiamo solo per questa inchiesta: per mandarti i risultati o per invitarti a parlarne. Se lo fai, sapremo che queste risposte sono tue, ma resteranno comunque tra noi. Per far cancellare il tuo recapito scrivi a middlewaremodena@gmail.com.",
+        "Se ci lasci un’e-mail o un numero, li usiamo solo per questa inchiesta: per mandarti i risultati o invitarti a parlarne. Sapremo che queste risposte sono tue, ma restano tra noi. Per far cancellare il recapito scrivi a middlewaremodena@gmail.com.",
         { required: false },
       ),
       multiple(
         "interessi",
-        "Cosa ti interessa?",
+        "Vuoi restare in contatto?",
         [
-          ["risultati", "Ricevere i risultati"],
-          ["chiacchierata", "Fare una chiacchierata con noi"],
-          ["incontro", "Un incontro con chi lavora in altre realtà"],
-          ["niente", "Niente, grazie"],
+          ["risultati", "Sì, mandatemi i risultati"],
+          ["chiacchierata", "Sì, per fare due chiacchiere"],
+          ["incontro", "Sì, per conoscere chi lavora in altre realtà"],
+          ["niente", "No, grazie"],
         ],
         { description: MANY_ANSWERS, exclusive: ["niente"], ordered: true },
       ),
@@ -814,14 +816,14 @@ export function buildLavoroSocialeV7Definition() {
         "Stiamo facendo un’inchiesta su come si lavora nel sociale a Modena: orari, paghe, carichi, chi decide.",
         "Se ci lavori o ci hai lavorato, anche in volontariato, servizio civile o tirocinio, ci servono le tue risposte.",
         "Non ti chiediamo il nome. Mettiamo insieme le risposte di tutti e pubblichiamo solo i numeri: per esempio, quante persone fanno ore che nessuno paga. Quello che scrivi con parole tue resta tra noi.",
-        "I risultati escono su Middleware e li discutiamo con chi vuole.",
+        "I risultati li pubblichiamo su Middleware e ne parliamo con chi vuole.",
       ].join("\n\n"),
       privacyNotice: "Non scrivere nomi né dettagli che facciano riconoscere qualcuno.",
-      resumeMessage: "Hai già iniziato a rispondere: riprendi da dove avevi lasciato.",
+      resumeMessage: "Avevi già cominciato: riprendi da dove avevi lasciato.",
       alreadySubmittedMessage: "Hai già risposto a questo questionario. Grazie.",
       successTitle: "Grazie",
       successMessage:
-        "Grazie. Se ci hai lasciato un recapito, ti contattiamo noi. I risultati li trovi su Middleware.",
+        "Ci hai dato una mano vera. Se ci hai lasciato un recapito, ci facciamo sentire noi. I risultati usciranno su Middleware.",
       completionCtaLabel: "Torna a Middleware",
       completionCtaHref: "/",
     },
@@ -847,6 +849,9 @@ export const lavoroSocialeV7Questionnaire = {
   id: stableId("questionnaire:main"),
   title: "Il lavoro sociale a Modena",
   slug: LAVORO_SOCIALE_V7_SLUG,
+  descriptionRich: createDescriptionRich([
+    "Il lavoro sociale tiene in piedi servizi, spazi e relazioni dentro la città, spesso tra bandi a termine, ore non pagate e decisioni prese altrove. Con questa inchiesta proviamo a ricostruirne le condizioni a partire da chi lo fa ogni giorno.",
+  ]),
   definition: buildLavoroSocialeV7Definition(),
 };
 

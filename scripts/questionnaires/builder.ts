@@ -30,6 +30,7 @@ export type QuestionnaireSeed = {
   title: string;
   slug: string;
   definition: unknown;
+  descriptionRich?: unknown;
 };
 
 type ContactCopy = { question: string; usage: string };
@@ -341,10 +342,24 @@ function sqlLiteral(value: string) {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
+function sqlJsonLiteral(value: unknown) {
+  return value === undefined ? "NULL" : `${sqlLiteral(JSON.stringify(value))}::jsonb`;
+}
+
+export function createDescriptionRich(paragraphs: readonly string[]) {
+  return {
+    type: "doc",
+    content: paragraphs.map((text) => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    })),
+  };
+}
+
 export function createQuestionnaireUpsertSql(questionnaires: readonly QuestionnaireSeed[]) {
   const inserts = questionnaires.map(
-    ({ id, title, slug, definition }) =>
-      `INSERT INTO questionnaires (id, title, slug, definition, status, "createdAt", "updatedAt") VALUES (${sqlLiteral(id)}, ${sqlLiteral(title)}, ${sqlLiteral(slug)}, ${sqlLiteral(JSON.stringify(definition))}::jsonb, 'DRAFT', NOW(), NOW()) ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, definition = EXCLUDED.definition, "updatedAt" = NOW() WHERE questionnaires.status = 'DRAFT' AND questionnaires."firstResponseAt" IS NULL;`,
+    ({ id, title, slug, definition, descriptionRich }) =>
+      `INSERT INTO questionnaires (id, title, slug, "descriptionRich", definition, status, "createdAt", "updatedAt") VALUES (${sqlLiteral(id)}, ${sqlLiteral(title)}, ${sqlLiteral(slug)}, ${sqlJsonLiteral(descriptionRich)}, ${sqlJsonLiteral(definition)}, 'DRAFT', NOW(), NOW()) ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, "descriptionRich" = COALESCE(EXCLUDED."descriptionRich", questionnaires."descriptionRich"), definition = EXCLUDED.definition, "updatedAt" = NOW() WHERE questionnaires.status = 'DRAFT' AND questionnaires."firstResponseAt" IS NULL;`,
   );
   return ["BEGIN;", ...inserts, "COMMIT;", ""].join("\n");
 }
