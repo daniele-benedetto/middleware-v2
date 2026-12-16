@@ -70,7 +70,6 @@ describe("toPublicQuestionnaireInvite", () => {
       slug: "questionario-aperto",
       description: "Raccontaci il turno.",
       homeVariant: "red",
-      questionCount: 2,
       estimatedMinutes: 1,
     });
     expect(publicQuestionnaireInviteDtoSchema.safeParse(invite).success).toBe(true);

@@ -144,7 +144,6 @@ describe("publicIssuesService", () => {
       slug: "questionario-aperto",
       description: null,
       homeVariant: "black",
-      questionCount: 3,
       estimatedMinutes: 2,
     };
     publicIssuesRepositoryMock.getCurrent.mockResolvedValue(

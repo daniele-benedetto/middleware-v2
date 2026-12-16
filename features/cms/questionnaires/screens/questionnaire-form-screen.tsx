@@ -722,7 +722,11 @@ function QuestionnaireFormContent({
                   ariaLabel={text.description}
                 />
               </CmsFormField>
-              <CmsFormField label={text.homeVariantLabel} htmlFor="questionnaire-home-variant">
+              <CmsFormField
+                label={text.homeVariantLabel}
+                htmlFor="questionnaire-home-variant"
+                hint={text.homeVariantHint}
+              >
                 <CmsSelect
                   value={homeVariant}
                   disabled={busy}

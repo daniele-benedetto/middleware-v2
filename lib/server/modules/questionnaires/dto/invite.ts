@@ -10,7 +10,6 @@ export const publicQuestionnaireInviteDtoSchema = z.object({
   slug: z.string(),
   description: z.string().nullable(),
   homeVariant: questionnaireHomeVariantSchema,
-  questionCount: z.number().int().nonnegative(),
   estimatedMinutes: z.number().int().min(1),
 });
 

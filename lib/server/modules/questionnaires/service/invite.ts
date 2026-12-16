@@ -9,7 +9,6 @@ import {
 } from "@/lib/server/modules/questionnaires/schema";
 
 import type { PublicQuestionnaireInviteDto } from "@/lib/server/modules/questionnaires/dto/invite";
-import type { QuestionnaireDefinition } from "@/lib/server/modules/questionnaires/schema";
 
 export type QuestionnaireInviteRecord = {
   id: string;
@@ -21,12 +20,6 @@ export type QuestionnaireInviteRecord = {
   definition: unknown;
   status: string;
 };
-
-function countQuestions(definition: QuestionnaireDefinition) {
-  return definition.steps
-    .flatMap((step) => step.fields)
-    .filter((field) => field.type !== "information").length;
-}
 
 export function toPublicQuestionnaireInvite(
   record: QuestionnaireInviteRecord,
@@ -45,7 +38,6 @@ export function toPublicQuestionnaireInvite(
     slug: record.slug,
     description: extractPlainText(record.descriptionRich)?.trim() || null,
     homeVariant: homeVariant.data,
-    questionCount: countQuestions(definition.data),
     estimatedMinutes: getEstimatedMinutes(definition.data),
   };
 }

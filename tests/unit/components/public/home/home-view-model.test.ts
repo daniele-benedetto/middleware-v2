@@ -202,7 +202,6 @@ describe("home view model", () => {
       slug: "questionario-aperto",
       description: null,
       homeVariant: "black" as const,
-      questionCount: 3,
       estimatedMinutes: 2,
     };
     const homeBlocks: PublicCurrentIssueDetail["homeBlocks"] = [
