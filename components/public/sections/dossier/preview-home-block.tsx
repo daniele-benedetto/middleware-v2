@@ -52,7 +52,7 @@ export function PreviewHomeBlock({ block, issueNumber, priority = false }: Previ
         style={priority ? ({ "--page-reveal-delay": "660ms" } as CSSProperties) : undefined}
         className={cn(
           publicInteraction.cardBaseNoRail,
-          "relative isolate block overflow-hidden py-10 md:py-12",
+          "relative isolate block overflow-hidden pt-20 pb-10 md:py-12",
           variantClasses.surface,
           variantClasses.border,
         )}

@@ -31,6 +31,7 @@ export type QuestionnaireSeed = {
   slug: string;
   definition: unknown;
   descriptionRich?: unknown;
+  titleStyled?: unknown;
 };
 
 type ContactCopy = { question: string; usage: string };
@@ -358,8 +359,8 @@ export function createDescriptionRich(paragraphs: readonly string[]) {
 
 export function createQuestionnaireUpsertSql(questionnaires: readonly QuestionnaireSeed[]) {
   const inserts = questionnaires.map(
-    ({ id, title, slug, definition, descriptionRich }) =>
-      `INSERT INTO questionnaires (id, title, slug, "descriptionRich", definition, status, "createdAt", "updatedAt") VALUES (${sqlLiteral(id)}, ${sqlLiteral(title)}, ${sqlLiteral(slug)}, ${sqlJsonLiteral(descriptionRich)}, ${sqlJsonLiteral(definition)}, 'DRAFT', NOW(), NOW()) ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, "descriptionRich" = COALESCE(EXCLUDED."descriptionRich", questionnaires."descriptionRich"), definition = EXCLUDED.definition, "updatedAt" = NOW() WHERE questionnaires.status = 'DRAFT' AND questionnaires."firstResponseAt" IS NULL;`,
+    ({ id, title, slug, definition, descriptionRich, titleStyled }) =>
+      `INSERT INTO questionnaires (id, title, slug, "titleStyled", "descriptionRich", definition, status, "createdAt", "updatedAt") VALUES (${sqlLiteral(id)}, ${sqlLiteral(title)}, ${sqlLiteral(slug)}, ${sqlJsonLiteral(titleStyled)}, ${sqlJsonLiteral(descriptionRich)}, ${sqlJsonLiteral(definition)}, 'DRAFT', NOW(), NOW()) ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, "titleStyled" = COALESCE(EXCLUDED."titleStyled", questionnaires."titleStyled"), "descriptionRich" = COALESCE(EXCLUDED."descriptionRich", questionnaires."descriptionRich"), definition = EXCLUDED.definition, "updatedAt" = NOW() WHERE questionnaires.status = 'DRAFT' AND questionnaires."firstResponseAt" IS NULL;`,
   );
   return ["BEGIN;", ...inserts, "COMMIT;", ""].join("\n");
 }

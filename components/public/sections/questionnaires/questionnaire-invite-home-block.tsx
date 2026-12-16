@@ -61,52 +61,35 @@ export function QuestionnaireInviteHomeBlock({
     <section
       aria-labelledby={titleId}
       className={cn(
-        "my-10 flex min-h-[calc(100svh-var(--public-issue-chrome-height))] scroll-mt-[var(--public-issue-anchor-offset)] md:my-12",
+        "my-10 scroll-mt-[var(--public-issue-anchor-offset)] md:my-12",
         variant.surface,
       )}
       data-questionnaire-id={invite.id}
     >
-      <div
-        className={cn(
-          publicContentClassName,
-          "flex w-full flex-col justify-between gap-12 py-12 md:gap-16 md:py-16 lg:py-20",
-        )}
-      >
-        <div>
-          <h2
-            id={titleId}
-            className={cn(
-              publicTypography.leadArticleTitle,
-              "pb-[0.08em] text-balance md:w-3/4",
-              variant.title,
-            )}
-          >
-            <StyledTitle
-              title={invite.title}
-              titleStyled={invite.titleStyled}
-              primaryClassName={variant.titlePrimary}
-            />
-          </h2>
-          <p
-            className={cn(
-              "mt-8 font-editorial text-[clamp(20px,2.4vw,34px)] leading-[1.32] md:mt-12",
-              variant.description,
-            )}
-          >
-            {invite.description ?? text.fallbackLede}
-          </p>
-        </div>
-        <div
+      <div className={cn(publicContentClassName, "py-10 md:py-12")}>
+        <InviteMeta
+          items={[text.kicker, text.minutesLabel(invite.estimatedMinutes)]}
+          className={cn(publicTypography.smallKicker, variant.title)}
+          markerClassName={inviteMetaMarkerClasses[invite.homeVariant]}
+        />
+        <h2
+          id={titleId}
           className={cn(
-            "flex flex-col gap-6 border-t-2 pt-6 sm:flex-row sm:items-center sm:justify-between md:pt-8",
-            variant.border,
+            publicTypography.featureArticleTitle,
+            "mt-5 pb-[0.08em] text-balance md:mt-6 md:w-3/4",
+            variant.title,
           )}
         >
-          <InviteMeta
-            items={[text.minutesLabel(invite.estimatedMinutes), text.anonymousLabel]}
-            className={cn(publicTypography.smallKicker, variant.meta)}
-            markerClassName={inviteMetaMarkerClasses[invite.homeVariant]}
+          <StyledTitle
+            title={invite.title}
+            titleStyled={invite.titleStyled}
+            primaryClassName={variant.titlePrimary}
           />
+        </h2>
+        <p className={cn(publicTypography.dossierDescription, "mt-6 md:mt-8", variant.description)}>
+          {invite.description ?? text.fallbackLede}
+        </p>
+        <div className="mt-8 md:mt-10">
           <TrackedPublicLink
             href={`/questionari/${invite.slug}`}
             analyticsEventName={publicAnalyticsEvents.contentCardClick}
@@ -117,13 +100,13 @@ export function QuestionnaireInviteHomeBlock({
               position: "questionnaire_invite",
             }}
             className={cn(
-              "group/cta inline-flex min-h-14 items-center justify-between gap-4 px-6 py-4 font-heading text-[13px] font-extrabold tracking-[0.1em] uppercase transition-colors duration-(--motion-fast) focus-visible:outline-3 focus-visible:outline-offset-4 sm:justify-start sm:text-sm",
+              "group/cta flex min-h-12 w-full items-center justify-between gap-3 px-5 py-3 font-heading text-xs font-extrabold tracking-[0.1em] uppercase transition-colors duration-(--motion-fast) focus-visible:outline-3 focus-visible:outline-offset-4 sm:inline-flex sm:w-auto sm:justify-start sm:text-[13px]",
               inviteCtaClasses[invite.homeVariant],
             )}
           >
             {text.cta}
             <ArrowRight
-              className="size-5 shrink-0 transition-transform duration-(--motion-base) motion-safe:md:group-hover/cta:translate-x-1"
+              className="size-4 shrink-0 transition-transform duration-(--motion-base) motion-safe:md:group-hover/cta:translate-x-1"
               aria-hidden
             />
           </TrackedPublicLink>

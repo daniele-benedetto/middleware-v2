@@ -845,13 +845,19 @@ export function buildLavoroSocialeV7Definition() {
   };
 }
 
+export const LAVORO_SOCIALE_V7_DESCRIPTION =
+  "Lavori o hai lavorato nel sociale a Modena, in una cooperativa, in un servizio pubblico o in un’associazione? Questo questionario è per te. Il lavoro sociale tiene in piedi servizi e relazioni dentro la città, spesso tra bandi a termine, ore non pagate e decisioni prese altrove: con le tue risposte, anonime, proviamo a ricostruirne le condizioni a partire da chi lo fa ogni giorno.";
+
 export const lavoroSocialeV7Questionnaire = {
   id: stableId("questionnaire:main"),
   title: "Il lavoro sociale a Modena",
   slug: LAVORO_SOCIALE_V7_SLUG,
-  descriptionRich: createDescriptionRich([
-    "Il lavoro sociale tiene in piedi servizi, spazi e relazioni dentro la città, spesso tra bandi a termine, ore non pagate e decisioni prese altrove. Con questa inchiesta proviamo a ricostruirne le condizioni a partire da chi lo fa ogni giorno.",
-  ]),
+  titleStyled: [
+    { text: "Il lavoro ", tone: "default" },
+    { text: "sociale", tone: "primary" },
+    { text: " a Modena", tone: "default" },
+  ],
+  descriptionRich: createDescriptionRich([LAVORO_SOCIALE_V7_DESCRIPTION]),
   definition: buildLavoroSocialeV7Definition(),
 };
 
