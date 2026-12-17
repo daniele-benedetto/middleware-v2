@@ -18,6 +18,7 @@ export const mapItemDtoSchema = z.object({
 export const mapDtoSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
+  slug: z.string(),
   titleStyled: issueTitleStyledSchema.nullable(),
   descriptionRich: z.unknown().nullable(),
   homeVariant: mapHomeVariantSchema,

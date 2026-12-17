@@ -2,6 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
+import { getPublicMapHref } from "@/lib/maps/href";
 import { prisma } from "@/lib/prisma";
 import {
   PUBLIC_STATIC_PAGE_SLUGS,
@@ -9,6 +10,7 @@ import {
   isPublicStaticPageSlug,
 } from "@/lib/public/pages/static-pages";
 import { getQuestionnaireReportHref } from "@/lib/questionnaire-reports/href";
+import { publicMapsService } from "@/lib/server/modules/maps/service/public";
 import { publicQuestionnaireReportsRepository } from "@/lib/server/modules/questionnaire-reports/repository/public";
 
 export const PUBLIC_SITEMAP_CACHE_TAG = "public-sitemap";
@@ -28,6 +30,7 @@ export type PublicSitemapData = {
   courses: SitemapEntry[];
   lessons: SitemapEntry[];
   questionnaireReports: SitemapEntry[];
+  maps: SitemapEntry[];
   staticPages: SitemapEntry[];
 };
 
@@ -174,6 +177,11 @@ async function getStaticPageEntries(): Promise<SitemapEntry[]> {
   });
 }
 
+async function getMapEntries(): Promise<SitemapEntry[]> {
+  const maps = await publicMapsService.listPublished();
+  return maps.map((map) => ({ path: getPublicMapHref(map.slug), lastModified: map.updatedAt }));
+}
+
 async function resolveOrEmpty(
   label: string,
   load: () => Promise<SitemapEntry[]>,
@@ -201,6 +209,7 @@ export async function getPublicSitemapData(): Promise<PublicSitemapData> {
     courses,
     lessons,
     questionnaireReports,
+    maps,
     staticPages,
   ] = await Promise.all([
     getHomeLastModified().catch((error) => {
@@ -215,6 +224,7 @@ export async function getPublicSitemapData(): Promise<PublicSitemapData> {
     resolveOrEmpty("published courses", getCourseEntries),
     resolveOrEmpty("published lessons", getLessonEntries),
     resolveOrEmpty("published questionnaire reports", getQuestionnaireReportEntries),
+    resolveOrEmpty("published maps", getMapEntries),
     resolveOrEmpty("published static pages", getStaticPageEntries),
   ]);
 
@@ -228,6 +238,7 @@ export async function getPublicSitemapData(): Promise<PublicSitemapData> {
     courses,
     lessons,
     questionnaireReports,
+    maps,
     staticPages,
   };
 }

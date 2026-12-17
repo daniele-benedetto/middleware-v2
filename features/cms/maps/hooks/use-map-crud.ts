@@ -33,6 +33,10 @@ export function useMapItemUpdate() {
   return trpc.maps.updateItem.useMutation();
 }
 
+export function useMapItemsReorder() {
+  return trpc.maps.reorderItems.useMutation();
+}
+
 export function useMapItemDelete() {
   return trpc.maps.deleteItem.useMutation();
 }

@@ -8,6 +8,7 @@ import { PUBLIC_COURSE_PAGE_CACHE_TAG } from "@/lib/public/server/course-page";
 import { PUBLIC_HOME_CACHE_TAG } from "@/lib/public/server/home";
 import { PUBLIC_ISSUE_PAGE_CACHE_TAG } from "@/lib/public/server/issue-page";
 import { PUBLIC_ISSUES_ARCHIVE_CACHE_TAG } from "@/lib/public/server/issues-archive";
+import { PUBLIC_MAP_PAGE_CACHE_TAG } from "@/lib/public/server/map-page";
 import { PUBLIC_NAVIGATION_CACHE_TAG } from "@/lib/public/server/navigation-cache";
 import { PUBLIC_PAGE_CACHE_TAG } from "@/lib/public/server/page";
 import {
@@ -57,6 +58,8 @@ export function revalidatePublicCourseContent() {
 export function revalidatePublicMapContent() {
   revalidatePublicTag(PUBLIC_HOME_CACHE_TAG);
   revalidatePublicTag(PUBLIC_ISSUE_PAGE_CACHE_TAG);
+  revalidatePublicTag(PUBLIC_MAP_PAGE_CACHE_TAG);
+  revalidatePublicTag(PUBLIC_SITEMAP_CACHE_TAG);
 }
 
 export function revalidatePublicQuestionnaireAnalysisContent(questionnaireId?: string) {

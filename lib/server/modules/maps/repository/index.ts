@@ -16,6 +16,7 @@ import type {
 const MAP_SELECT = {
   id: true,
   title: true,
+  slug: true,
   titleStyled: true,
   descriptionRich: true,
   homeVariant: true,
@@ -66,10 +67,18 @@ export const mapsRepository = {
       },
     });
   },
-  async create(input: CreateMapInput) {
+  async listSlugsStartingWith(base: string) {
+    const maps = await prisma.map.findMany({
+      where: { slug: { startsWith: base } },
+      select: { slug: true },
+    });
+    return maps.map((map) => map.slug);
+  },
+  async create(input: CreateMapInput & { slug: string }) {
     return prisma.map.create({
       data: {
         title: input.title,
+        slug: input.slug,
         titleStyled:
           input.titleStyled === undefined
             ? undefined
@@ -89,6 +98,7 @@ export const mapsRepository = {
       where: { id },
       data: {
         title: input.title,
+        slug: input.slug,
         titleStyled:
           input.titleStyled === undefined
             ? undefined

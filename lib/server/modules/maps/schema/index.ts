@@ -22,6 +22,7 @@ const mapItemLocationSchema = z
 
 export const createMapInputSchema = z.object({
   title: z.string().trim().min(1),
+  slug: z.string().trim().max(120).optional(),
   titleStyled: issueTitleStyledSchema.nullable().optional(),
   descriptionRich: z.unknown().optional(),
   homeVariant: mapHomeVariantSchema.default("black"),
@@ -32,6 +33,7 @@ export const createMapInputSchema = z.object({
 export const updateMapInputSchema = createMapInputSchema
   .partial()
   .extend({
+    slug: z.string().trim().min(1).max(120).optional(),
     titleStyled: issueTitleStyledSchema.nullable().optional(),
     descriptionRich: z.unknown().nullable().optional(),
     homeVariant: mapHomeVariantSchema.optional(),

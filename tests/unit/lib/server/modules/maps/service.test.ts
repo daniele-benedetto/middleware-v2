@@ -3,6 +3,7 @@ const mapsRepositoryMock = vi.hoisted(() => ({
   count: vi.fn(),
   getById: vi.fn(),
   create: vi.fn(),
+  listSlugsStartingWith: vi.fn(),
   update: vi.fn(),
   delete: vi.fn(),
   getItemById: vi.fn(),
@@ -15,7 +16,8 @@ const mapsRepositoryMock = vi.hoisted(() => ({
 
 vi.mock("@/lib/server/modules/maps/repository", () => ({ mapsRepository: mapsRepositoryMock }));
 
-import { mapsService } from "@/lib/server/modules/maps/service";
+import { Prisma } from "@/lib/generated/prisma/client";
+import { mapsService, nextAvailableSlug } from "@/lib/server/modules/maps/service";
 
 const mapId = "00000000-0000-4000-8000-000000000001";
 const otherMapId = "00000000-0000-4000-8000-000000000002";
@@ -32,7 +34,7 @@ describe("mapsService", () => {
     ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR" });
   });
 
-  it("enforces the provincial boundary for direct item creation", async () => {
+  it("enforces the comune boundary for direct item creation", async () => {
     mapsRepositoryMock.getById.mockResolvedValue({ id: mapId });
 
     await expect(
@@ -64,5 +66,59 @@ describe("mapsService", () => {
       mapsService.reorderItems({ mapId, orderedItemIds: [itemId] }),
     ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR" });
     expect(mapsRepositoryMock.reorderItems).not.toHaveBeenCalled();
+  });
+
+  it("suffixes a slug derived from the title until it is free", () => {
+    expect(nextAvailableSlug("mappa", [])).toBe("mappa");
+    expect(nextAvailableSlug("mappa", ["mappa", "mappa-2", "mappa-utile"])).toBe("mappa-3");
+  });
+
+  it("derives a free slug from the title when none is given", async () => {
+    const created = {
+      id: mapId,
+      title: "Spazi sociali",
+      slug: "spazi-sociali-2",
+      titleStyled: null,
+      descriptionRich: null,
+      homeVariant: "black",
+      isActive: true,
+      publishedAt: null,
+      createdAt: new Date("2026-12-01T10:00:00.000Z"),
+      updatedAt: new Date("2026-12-01T10:00:00.000Z"),
+      _count: { items: 0 },
+    };
+    mapsRepositoryMock.listSlugsStartingWith.mockResolvedValue(["spazi-sociali"]);
+    mapsRepositoryMock.create.mockResolvedValue({ id: mapId });
+    mapsRepositoryMock.getById.mockResolvedValue(created);
+
+    const map = await mapsService.create({
+      title: "Spazi sociali!",
+      homeVariant: "black",
+      isActive: true,
+    });
+
+    expect(mapsRepositoryMock.listSlugsStartingWith).toHaveBeenCalledWith("spazi-sociali");
+    expect(mapsRepositoryMock.create).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: "spazi-sociali-2" }),
+    );
+    expect(map.slug).toBe("spazi-sociali-2");
+  });
+
+  it("reports a slug that is already taken as a conflict", async () => {
+    mapsRepositoryMock.update.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+      }),
+    );
+
+    await expect(mapsService.update(mapId, { slug: "Spazi Sociali" })).rejects.toMatchObject({
+      status: 409,
+      code: "CONFLICT",
+    });
+    expect(mapsRepositoryMock.update).toHaveBeenCalledWith(
+      mapId,
+      expect.objectContaining({ slug: "spazi-sociali" }),
+    );
   });
 });

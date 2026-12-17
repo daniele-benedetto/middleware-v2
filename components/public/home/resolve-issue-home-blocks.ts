@@ -67,7 +67,7 @@ function resolveConfiguredBlocks(issue: PublicCurrentIssueDetail): ResolvedHomeB
     if (rawBlock.type === "map") {
       const map = rawBlock.mapId ? mapsById.get(rawBlock.mapId) : null;
 
-      if (map && map.items.length > 0) {
+      if (map) {
         blocks.push({ id: rawBlock.id, type: "map", map });
       }
 

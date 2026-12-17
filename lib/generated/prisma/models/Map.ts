@@ -27,6 +27,7 @@ export type AggregateMap = {
 export type MapMinAggregateOutputType = {
   id: string | null
   title: string | null
+  slug: string | null
   homeVariant: string | null
   isActive: boolean | null
   publishedAt: Date | null
@@ -37,6 +38,7 @@ export type MapMinAggregateOutputType = {
 export type MapMaxAggregateOutputType = {
   id: string | null
   title: string | null
+  slug: string | null
   homeVariant: string | null
   isActive: boolean | null
   publishedAt: Date | null
@@ -47,6 +49,7 @@ export type MapMaxAggregateOutputType = {
 export type MapCountAggregateOutputType = {
   id: number
   title: number
+  slug: number
   titleStyled: number
   descriptionRich: number
   homeVariant: number
@@ -61,6 +64,7 @@ export type MapCountAggregateOutputType = {
 export type MapMinAggregateInputType = {
   id?: true
   title?: true
+  slug?: true
   homeVariant?: true
   isActive?: true
   publishedAt?: true
@@ -71,6 +75,7 @@ export type MapMinAggregateInputType = {
 export type MapMaxAggregateInputType = {
   id?: true
   title?: true
+  slug?: true
   homeVariant?: true
   isActive?: true
   publishedAt?: true
@@ -81,6 +86,7 @@ export type MapMaxAggregateInputType = {
 export type MapCountAggregateInputType = {
   id?: true
   title?: true
+  slug?: true
   titleStyled?: true
   descriptionRich?: true
   homeVariant?: true
@@ -166,6 +172,7 @@ export type MapGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
 export type MapGroupByOutputType = {
   id: string
   title: string
+  slug: string
   titleStyled: runtime.JsonValue | null
   descriptionRich: runtime.JsonValue | null
   homeVariant: string
@@ -199,6 +206,7 @@ export type MapWhereInput = {
   NOT?: Prisma.MapWhereInput | Prisma.MapWhereInput[]
   id?: Prisma.StringFilter<"Map"> | string
   title?: Prisma.StringFilter<"Map"> | string
+  slug?: Prisma.StringFilter<"Map"> | string
   titleStyled?: Prisma.JsonNullableFilter<"Map">
   descriptionRich?: Prisma.JsonNullableFilter<"Map">
   homeVariant?: Prisma.StringFilter<"Map"> | string
@@ -212,6 +220,7 @@ export type MapWhereInput = {
 export type MapOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
   titleStyled?: Prisma.SortOrderInput | Prisma.SortOrder
   descriptionRich?: Prisma.SortOrderInput | Prisma.SortOrder
   homeVariant?: Prisma.SortOrder
@@ -224,6 +233,7 @@ export type MapOrderByWithRelationInput = {
 
 export type MapWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  slug?: string
   AND?: Prisma.MapWhereInput | Prisma.MapWhereInput[]
   OR?: Prisma.MapWhereInput[]
   NOT?: Prisma.MapWhereInput | Prisma.MapWhereInput[]
@@ -236,11 +246,12 @@ export type MapWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Map"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Map"> | Date | string
   items?: Prisma.MapItemListRelationFilter
-}, "id">
+}, "id" | "slug">
 
 export type MapOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
   titleStyled?: Prisma.SortOrderInput | Prisma.SortOrder
   descriptionRich?: Prisma.SortOrderInput | Prisma.SortOrder
   homeVariant?: Prisma.SortOrder
@@ -259,6 +270,7 @@ export type MapScalarWhereWithAggregatesInput = {
   NOT?: Prisma.MapScalarWhereWithAggregatesInput | Prisma.MapScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Map"> | string
   title?: Prisma.StringWithAggregatesFilter<"Map"> | string
+  slug?: Prisma.StringWithAggregatesFilter<"Map"> | string
   titleStyled?: Prisma.JsonNullableWithAggregatesFilter<"Map">
   descriptionRich?: Prisma.JsonNullableWithAggregatesFilter<"Map">
   homeVariant?: Prisma.StringWithAggregatesFilter<"Map"> | string
@@ -271,6 +283,7 @@ export type MapScalarWhereWithAggregatesInput = {
 export type MapCreateInput = {
   id?: string
   title: string
+  slug: string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: string
@@ -284,6 +297,7 @@ export type MapCreateInput = {
 export type MapUncheckedCreateInput = {
   id?: string
   title: string
+  slug: string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: string
@@ -297,6 +311,7 @@ export type MapUncheckedCreateInput = {
 export type MapUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: Prisma.StringFieldUpdateOperationsInput | string
@@ -310,6 +325,7 @@ export type MapUpdateInput = {
 export type MapUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: Prisma.StringFieldUpdateOperationsInput | string
@@ -323,6 +339,7 @@ export type MapUncheckedUpdateInput = {
 export type MapCreateManyInput = {
   id?: string
   title: string
+  slug: string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: string
@@ -335,6 +352,7 @@ export type MapCreateManyInput = {
 export type MapUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: Prisma.StringFieldUpdateOperationsInput | string
@@ -347,6 +365,7 @@ export type MapUpdateManyMutationInput = {
 export type MapUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: Prisma.StringFieldUpdateOperationsInput | string
@@ -359,6 +378,7 @@ export type MapUncheckedUpdateManyInput = {
 export type MapCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
   titleStyled?: Prisma.SortOrder
   descriptionRich?: Prisma.SortOrder
   homeVariant?: Prisma.SortOrder
@@ -371,6 +391,7 @@ export type MapCountOrderByAggregateInput = {
 export type MapMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
   homeVariant?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
@@ -381,6 +402,7 @@ export type MapMaxOrderByAggregateInput = {
 export type MapMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
   homeVariant?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
@@ -410,6 +432,7 @@ export type MapUpdateOneRequiredWithoutItemsNestedInput = {
 export type MapCreateWithoutItemsInput = {
   id?: string
   title: string
+  slug: string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: string
@@ -422,6 +445,7 @@ export type MapCreateWithoutItemsInput = {
 export type MapUncheckedCreateWithoutItemsInput = {
   id?: string
   title: string
+  slug: string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: string
@@ -450,6 +474,7 @@ export type MapUpdateToOneWithWhereWithoutItemsInput = {
 export type MapUpdateWithoutItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: Prisma.StringFieldUpdateOperationsInput | string
@@ -462,6 +487,7 @@ export type MapUpdateWithoutItemsInput = {
 export type MapUncheckedUpdateWithoutItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
   titleStyled?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   descriptionRich?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   homeVariant?: Prisma.StringFieldUpdateOperationsInput | string
@@ -505,6 +531,7 @@ export type MapCountOutputTypeCountItemsArgs<ExtArgs extends runtime.Types.Exten
 export type MapSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   title?: boolean
+  slug?: boolean
   titleStyled?: boolean
   descriptionRich?: boolean
   homeVariant?: boolean
@@ -519,6 +546,7 @@ export type MapSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
 export type MapSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   title?: boolean
+  slug?: boolean
   titleStyled?: boolean
   descriptionRich?: boolean
   homeVariant?: boolean
@@ -531,6 +559,7 @@ export type MapSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
 export type MapSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   title?: boolean
+  slug?: boolean
   titleStyled?: boolean
   descriptionRich?: boolean
   homeVariant?: boolean
@@ -543,6 +572,7 @@ export type MapSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
 export type MapSelectScalar = {
   id?: boolean
   title?: boolean
+  slug?: boolean
   titleStyled?: boolean
   descriptionRich?: boolean
   homeVariant?: boolean
@@ -552,7 +582,7 @@ export type MapSelectScalar = {
   updatedAt?: boolean
 }
 
-export type MapOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "titleStyled" | "descriptionRich" | "homeVariant" | "isActive" | "publishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["map"]>
+export type MapOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "slug" | "titleStyled" | "descriptionRich" | "homeVariant" | "isActive" | "publishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["map"]>
 export type MapInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   items?: boolean | Prisma.Map$itemsArgs<ExtArgs>
   _count?: boolean | Prisma.MapCountOutputTypeDefaultArgs<ExtArgs>
@@ -568,6 +598,7 @@ export type $MapPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     title: string
+    slug: string
     titleStyled: runtime.JsonValue | null
     descriptionRich: runtime.JsonValue | null
     homeVariant: string
@@ -1001,6 +1032,7 @@ export interface Prisma__MapClient<T, Null = never, ExtArgs extends runtime.Type
 export interface MapFieldRefs {
   readonly id: Prisma.FieldRef<"Map", 'String'>
   readonly title: Prisma.FieldRef<"Map", 'String'>
+  readonly slug: Prisma.FieldRef<"Map", 'String'>
   readonly titleStyled: Prisma.FieldRef<"Map", 'Json'>
   readonly descriptionRich: Prisma.FieldRef<"Map", 'Json'>
   readonly homeVariant: Prisma.FieldRef<"Map", 'String'>

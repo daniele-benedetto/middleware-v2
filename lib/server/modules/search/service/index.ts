@@ -2,6 +2,7 @@ import "server-only";
 
 import { Prisma } from "@/lib/generated/prisma/client";
 import { i18n } from "@/lib/i18n";
+import { getPublicMapHref } from "@/lib/maps/href";
 import { prisma } from "@/lib/prisma";
 import { extractPlainText } from "@/lib/rich-text/plain-text";
 import { issueHomeBlocksSchema } from "@/lib/server/modules/issues/schema";
@@ -187,6 +188,7 @@ export async function rebuildGlobalSearchProjection(sourceFingerprint?: string) 
       where: { isActive: true, publishedAt: { not: null } },
       select: {
         id: true,
+        slug: true,
         title: true,
         descriptionRich: true,
         publishedAt: true,
@@ -316,31 +318,25 @@ export async function rebuildGlobalSearchProjection(sourceFingerprint?: string) 
     });
   }
 
-  const mapById = new Map(maps.map((map) => [map.id, map]));
-  for (const issue of publicIssues) {
-    for (const block of publicBlocks(issue.homeBlocks)) {
-      const href = `/uscite/${issue.slug}#issue-block-${block.id}`;
-      if (block.type === "map" && block.mapId) {
-        const map = mapById.get(block.mapId);
-        if (map)
-          documents.push({
-            id: documentId("map", map.id, href),
-            sourceType: "map",
-            sourceId: map.id,
-            title: map.title,
-            body: [
-              richText(map.descriptionRich),
-              ...map.items.flatMap((item) => [item.title, richText(item.descriptionRich)]),
-            ]
-              .filter(Boolean)
-              .join(" "),
-            href,
-            publishedAt: issue.publishedAt,
-            context: issueNumberLabel(issue.id),
-            meta: [],
-          });
-      }
-    }
+  for (const map of maps) {
+    if (map.items.length === 0) continue;
+    const href = getPublicMapHref(map.slug);
+    documents.push({
+      id: documentId("map", map.id, href),
+      sourceType: "map",
+      sourceId: map.id,
+      title: map.title,
+      body: [
+        richText(map.descriptionRich),
+        ...map.items.flatMap((item) => [item.title, richText(item.descriptionRich)]),
+      ]
+        .filter(Boolean)
+        .join(" "),
+      href,
+      publishedAt: map.publishedAt,
+      context: null,
+      meta: [],
+    });
   }
   for (const questionnaire of questionnaires) {
     if (questionnaire.status !== "PUBLISHED" || !questionnaire.publishedAt) continue;

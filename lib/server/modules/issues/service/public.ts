@@ -231,7 +231,7 @@ async function loadHomeBlockResources(blocks: IssueHomeBlocks | null) {
   const [courses, maps, questionnaireInvites, questionnaireReports, previewIssues] =
     await Promise.all([
       publicCoursesService.getByIds(getCourseIds(blocks)),
-      publicMapsService.getByIds(getMapIds(blocks)),
+      publicMapsService.getTeasersByIds(getMapIds(blocks)),
       publicQuestionnairesService.getOpenInvitesByIds(getQuestionnaireInviteIds(blocks)),
       publicQuestionnaireReportsService.getPublishedTeasersByQuestionnaireIds(
         getQuestionnaireReportIds(blocks),

@@ -389,6 +389,10 @@ export const cmsIt = {
         previewCourseTitle: "Contro-formazione di anteprima",
       },
       maps: {
+        slugHint: "Indirizzo della pagina pubblica: /mappe/slug.",
+        viewPublic: "Apri sul sito",
+        moveItemUp: (title: string) => `Sposta su: ${title}`,
+        moveItemDown: (title: string) => `Sposta giù: ${title}`,
         createTitle: "Nuova Mappa",
         editTitle: "Gestione Mappa",
         created: "Mappa creata.",

@@ -4,7 +4,7 @@ import { extractPlainText } from "@/lib/rich-text/plain-text";
 import type { PublicCurrentIssueDetail, PublicIssueListItem } from "@/lib/public/types/issues";
 import type { PublicCourseDetailDto } from "@/lib/server/modules/courses/dto/public";
 import type { PublicIssuePreviewDto } from "@/lib/server/modules/issues/dto/public";
-import type { PublicMapDetailDto } from "@/lib/server/modules/maps/dto/public";
+import type { PublicMapTeaserDto } from "@/lib/server/modules/maps/dto/public";
 import type { PublicQuestionnaireReportTeaserDto } from "@/lib/server/modules/questionnaire-reports/dto/public";
 import type { PublicQuestionnaireInviteDto } from "@/lib/server/modules/questionnaires/dto/invite";
 
@@ -24,7 +24,7 @@ export type CourseHomeBlock = {
   course: PublicCourseDetailDto;
 };
 
-export type MapHomeBlock = { id: string; type: "map"; map: PublicMapDetailDto };
+export type MapHomeBlock = { id: string; type: "map"; map: PublicMapTeaserDto };
 export type QuestionnaireInviteHomeBlock = {
   id: string;
   type: "questionnaireInvite";

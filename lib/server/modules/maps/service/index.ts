@@ -4,6 +4,7 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { ApiError } from "@/lib/server/http/api-error";
 import { isWithinComuneOfModena } from "@/lib/server/modules/maps/boundary/modena-comune";
 import { mapsRepository } from "@/lib/server/modules/maps/repository";
+import { normalizeSlug } from "@/lib/server/validation/slug";
 
 import type { PaginationParams } from "@/lib/server/http/pagination";
 import type { MapDetailDto, MapDto, MapItemDto } from "@/lib/server/modules/maps/dto";
@@ -19,6 +20,7 @@ import type {
 type MapRecord = {
   id: string;
   title: string;
+  slug: string;
   titleStyled: unknown;
   descriptionRich: unknown;
   homeVariant: string;
@@ -42,6 +44,7 @@ type MapItemRecord = {
 const toMapDto = (map: MapRecord): MapDto => ({
   id: map.id,
   title: map.title,
+  slug: map.slug,
   titleStyled: (map.titleStyled as MapDto["titleStyled"]) ?? null,
   descriptionRich: map.descriptionRich ?? null,
   homeVariant: map.homeVariant as MapDto["homeVariant"],
@@ -64,6 +67,36 @@ const toItemDto = (item: MapItemRecord): MapItemDto => ({
 });
 const isNotFoundError = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
+const isSlugConflictError = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+const FALLBACK_MAP_SLUG = "mappa";
+const OUTSIDE_BOUNDARY_MESSAGE = "Coordinates must be within the Comune di Modena boundary";
+
+function requireSlug(value: string) {
+  const slug = normalizeSlug(value);
+  if (!slug) throw new ApiError(400, "VALIDATION_ERROR", "Slug is required");
+  return slug;
+}
+
+export function nextAvailableSlug(base: string, taken: readonly string[]) {
+  const used = new Set(taken);
+  if (!used.has(base)) return base;
+  let suffix = 2;
+  while (used.has(`${base}-${suffix}`)) suffix += 1;
+  return `${base}-${suffix}`;
+}
+
+async function resolveCreateSlug(input: CreateMapInput) {
+  if (input.slug) return requireSlug(input.slug);
+  const base = normalizeSlug(input.title) || FALLBACK_MAP_SLUG;
+  return nextAvailableSlug(base, await mapsRepository.listSlugsStartingWith(base));
+}
+
+function rethrowMapWriteError(error: unknown): never {
+  if (isNotFoundError(error)) throw new ApiError(404, "NOT_FOUND", "Map not found");
+  if (isSlugConflictError(error)) throw new ApiError(409, "CONFLICT", "Map slug already exists");
+  throw error;
+}
 
 async function requireMap(mapId: string) {
   const map = await mapsRepository.getById(mapId);
@@ -96,21 +129,24 @@ export const mapsService = {
     } satisfies MapDetailDto;
   },
   async create(input: CreateMapInput) {
-    const created = await mapsRepository.create(input);
+    const slug = await resolveCreateSlug(input);
+    const created = await mapsRepository
+      .create({ ...input, slug })
+      .catch((error: unknown) => rethrowMapWriteError(error));
     const map = await mapsRepository.getById(created.id);
     if (!map) throw new ApiError(404, "NOT_FOUND", "Map not found");
     return toMapDto(map as MapRecord);
   },
   async update(id: string, input: UpdateMapInput) {
-    try {
-      await mapsRepository.update(id, input);
-      const map = await mapsRepository.getById(id);
-      if (!map) throw new ApiError(404, "NOT_FOUND", "Map not found");
-      return toMapDto(map as MapRecord);
-    } catch (error) {
-      if (isNotFoundError(error)) throw new ApiError(404, "NOT_FOUND", "Map not found");
-      throw error;
-    }
+    await mapsRepository
+      .update(id, {
+        ...input,
+        slug: input.slug === undefined ? undefined : requireSlug(input.slug),
+      })
+      .catch((error: unknown) => rethrowMapWriteError(error));
+    const map = await mapsRepository.getById(id);
+    if (!map) throw new ApiError(404, "NOT_FOUND", "Map not found");
+    return toMapDto(map as MapRecord);
   },
   async delete(id: string) {
     try {
@@ -123,11 +159,7 @@ export const mapsService = {
   async createItem(input: CreateMapItemInput) {
     await requireMap(input.mapId);
     if (!isWithinComuneOfModena(input.latitude, input.longitude)) {
-      throw new ApiError(
-        400,
-        "VALIDATION_ERROR",
-        "Coordinates must be within the Province of Modena boundary",
-      );
+      throw new ApiError(400, "VALIDATION_ERROR", OUTSIDE_BOUNDARY_MESSAGE);
     }
     return toItemDto((await mapsRepository.createItem(input)) as MapItemRecord);
   },
@@ -136,11 +168,7 @@ export const mapsService = {
     const latitude = input.latitude ?? Number(current.latitude.toString());
     const longitude = input.longitude ?? Number(current.longitude.toString());
     if (!isWithinComuneOfModena(latitude, longitude)) {
-      throw new ApiError(
-        400,
-        "VALIDATION_ERROR",
-        "Coordinates must be within the Province of Modena boundary",
-      );
+      throw new ApiError(400, "VALIDATION_ERROR", OUTSIDE_BOUNDARY_MESSAGE);
     }
     try {
       return toItemDto((await mapsRepository.updateItem(itemId, input)) as MapItemRecord);

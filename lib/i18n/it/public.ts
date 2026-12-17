@@ -271,6 +271,7 @@ export const publicIt = {
     lessonNotFound: "Incontro non trovato",
     questionnaireNotFound: "Questionario non trovato",
     questionnaireReportNotFound: "Analisi non trovata",
+    mapNotFound: "Mappatura non trovata",
   },
   system: {
     notFoundCode: "404",
@@ -401,6 +402,12 @@ export const publicIt = {
     submittingStatus: "Invio del questionario in corso",
   },
   maps: {
+    kicker: "Mappatura",
+    placesCount: (count: number) => (count === 1 ? "1 luogo" : `${count} luoghi`),
+    morePlaces: (count: number) => (count === 1 ? "e un altro luogo" : `e altri ${count} luoghi`),
+    placesPreviewAriaLabel: "Alcuni luoghi della mappatura",
+    cta: "Esplora la mappa",
+    updatedOn: (date: string) => `Aggiornata a ${date}`,
     closeItemDetail: "Chiudi dettaglio punto",
     closeItemsList: "Chiudi elenco dei punti",
     itemsListAriaLabel: "Elenco dei punti della mappa",

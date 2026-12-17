@@ -50,7 +50,7 @@ function MapItemDetail({
   );
 }
 
-export function MapHomeCanvas({
+export function MapCanvas({
   map,
   selectedItemId,
   onSelectItem,

@@ -272,6 +272,7 @@ model Lesson {
 model Map {
   id              String    @id @default(uuid())
   title           String
+  slug            String    @unique
   titleStyled     Json?
   descriptionRich Json?
   homeVariant     String    @default("black")

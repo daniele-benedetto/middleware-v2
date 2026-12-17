@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Save, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Plus, Save, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
@@ -14,6 +14,7 @@ import {
   CmsRichTextEditor,
   CmsSelect,
   CmsStyledTitleEditor,
+  CmsTextInput,
   cmsToast,
   createStyledTitleValue,
   getStyledTitlePlainText,
@@ -23,6 +24,7 @@ import { CmsMapAddressSearch } from "@/features/cms/maps/components/map-address-
 import { CmsMapWorkspaceCanvas } from "@/features/cms/maps/components/map-workspace-canvas";
 import {
   useMapById,
+  useMapItemsReorder,
   useMapUpdate,
   type MapDetail,
   type UpdateMapInput,
@@ -30,8 +32,10 @@ import {
 import { cmsCrudRoutes } from "@/lib/cms/crud-routes";
 import { invalidateAfterCmsMutation, mapTrpcErrorToCmsUiMessage } from "@/lib/cms/trpc";
 import { i18n } from "@/lib/i18n";
+import { getPublicMapHref } from "@/lib/maps/href";
 import { updateMapInputSchema } from "@/lib/server/modules/maps/schema";
 import { trpc } from "@/lib/trpc/react";
+import { normalizeSlug } from "@/lib/validation/slug";
 
 import type { MapHomeVariant } from "@/lib/server/modules/maps/schema";
 
@@ -53,6 +57,7 @@ export function CmsMapWorkspaceScreen({ mapId, initialData }: CmsMapWorkspaceScr
   const mapText = text.forms.resources.maps;
   const mapQuery = useMapById(mapId, { initialData });
   const updateMutation = useMapUpdate();
+  const reorderMutation = useMapItemsReorder();
   const map = mapQuery.data;
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const itemRowRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -62,6 +67,7 @@ export function CmsMapWorkspaceScreen({ mapId, initialData }: CmsMapWorkspaceScr
   const [descriptionRich, setDescriptionRich] = useState<unknown>(
     initialData?.descriptionRich ?? { type: "doc", content: [{ type: "paragraph" }] },
   );
+  const [slug, setSlug] = useState(initialData?.slug ?? "");
   const [isActive, setIsActive] = useState(initialData?.isActive ?? true);
   const [homeVariant, setHomeVariant] = useState<MapHomeVariant>(
     initialData?.homeVariant ?? "black",
@@ -84,6 +90,7 @@ export function CmsMapWorkspaceScreen({ mapId, initialData }: CmsMapWorkspaceScr
   const saveMetadata = async () => {
     const data: UpdateMapInput = {
       title: getStyledTitlePlainText(titleStyled),
+      slug: normalizeSlug(slug) || normalizeSlug(getStyledTitlePlainText(titleStyled)),
       titleStyled: hasStyledTitleFormatting(titleStyled) ? titleStyled : null,
       descriptionRich,
       homeVariant,
@@ -97,7 +104,8 @@ export function CmsMapWorkspaceScreen({ mapId, initialData }: CmsMapWorkspaceScr
     }
 
     try {
-      await updateMutation.mutateAsync({ id: mapId, data: validation.data });
+      const updated = await updateMutation.mutateAsync({ id: mapId, data: validation.data });
+      setSlug(updated.slug);
       await invalidateAfterCmsMutation(trpcUtils, "maps.update", { id: mapId });
       cmsToast.success(mapText.updated);
     } catch (error) {
@@ -105,6 +113,21 @@ export function CmsMapWorkspaceScreen({ mapId, initialData }: CmsMapWorkspaceScr
       cmsToast.error(mapped.description, mapped.title);
     }
   };
+
+  const moveItem = async (index: number, direction: -1 | 1) => {
+    const ids = map.items.map((item) => item.id);
+    const target = index + direction;
+    if (target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    try {
+      await reorderMutation.mutateAsync({ mapId, orderedItemIds: ids });
+      await invalidateAfterCmsMutation(trpcUtils, "maps.reorderItems", { id: mapId });
+    } catch (error) {
+      const mapped = mapTrpcErrorToCmsUiMessage(error);
+      cmsToast.error(mapped.description, mapped.title);
+    }
+  };
+  const isPublic = map.isActive && Boolean(map.publishedAt) && map.items.length > 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -168,6 +191,33 @@ export function CmsMapWorkspaceScreen({ mapId, initialData }: CmsMapWorkspaceScr
           </section>
 
           <aside className="flex min-h-0 min-w-0 flex-col gap-6 lg:sticky lg:top-0 lg:self-start">
+            <CmsFormField label={text.forms.fields.slug} htmlFor="map-slug" hint={mapText.slugHint}>
+              <div className="flex items-center gap-2">
+                <CmsTextInput
+                  id="map-slug"
+                  className="flex-1"
+                  value={slug}
+                  onChange={(event) => setSlug(event.target.value)}
+                />
+                <CmsActionButton
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setSlug(normalizeSlug(getStyledTitlePlainText(titleStyled)))}
+                >
+                  {text.forms.regenerateSlug}
+                </CmsActionButton>
+              </div>
+            </CmsFormField>
+            {isPublic ? (
+              <Link
+                href={getPublicMapHref(map.slug)}
+                target="_blank"
+                className="inline-flex items-center gap-2 font-ui text-[11px] font-bold uppercase tracking-[0.08em] underline underline-offset-2"
+              >
+                <ExternalLink className="size-3.5" aria-hidden />
+                {mapText.viewPublic}
+              </Link>
+            ) : null}
             <section className="flex flex-wrap gap-x-6 gap-y-3">
               <CmsCheckbox label={mapText.activeLabel} checked={isActive} onChange={setIsActive} />
               <CmsCheckbox
@@ -210,7 +260,7 @@ export function CmsMapWorkspaceScreen({ mapId, initialData }: CmsMapWorkspaceScr
                   </p>
                 ) : (
                   <div className="cms-scroll min-h-0 space-y-2 overflow-y-auto pr-1">
-                    {map.items.map((item) => {
+                    {map.items.map((item, index) => {
                       const selected = item.id === selectedItemId;
                       return (
                         <div
@@ -234,12 +284,36 @@ export function CmsMapWorkspaceScreen({ mapId, initialData }: CmsMapWorkspaceScr
                               {mapText.itemOrder(item.sortOrder + 1)}
                             </span>
                           </button>
-                          <Link
-                            href={cmsCrudRoutes.maps.items.edit(mapId, item.id)}
-                            className="mt-3 inline-flex font-ui text-[10px] font-bold uppercase tracking-[0.08em] text-accent underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                          >
-                            {text.quickActions.edit}
-                          </Link>
+                          <div className="mt-3 flex items-center justify-between gap-2">
+                            <Link
+                              href={cmsCrudRoutes.maps.items.edit(mapId, item.id)}
+                              className="inline-flex font-ui text-[10px] font-bold uppercase tracking-[0.08em] text-accent underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            >
+                              {text.quickActions.edit}
+                            </Link>
+                            <div className="flex gap-1">
+                              <CmsActionButton
+                                variant="outline"
+                                size="xs"
+                                aria-label={mapText.moveItemUp(item.title)}
+                                disabled={index === 0 || reorderMutation.isPending}
+                                onClick={() => void moveItem(index, -1)}
+                              >
+                                <ArrowUp aria-hidden />
+                              </CmsActionButton>
+                              <CmsActionButton
+                                variant="outline"
+                                size="xs"
+                                aria-label={mapText.moveItemDown(item.title)}
+                                disabled={
+                                  index === map.items.length - 1 || reorderMutation.isPending
+                                }
+                                onClick={() => void moveItem(index, 1)}
+                              >
+                                <ArrowDown aria-hidden />
+                              </CmsActionButton>
+                            </div>
+                          </div>
                         </div>
                       );
                     })}

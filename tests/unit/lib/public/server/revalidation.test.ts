@@ -4,6 +4,7 @@ import {
   revalidatePublicArticleContent,
   revalidatePublicCourseContent,
   revalidatePublicIssueContent,
+  revalidatePublicMapContent,
   revalidatePublicPageContent,
   revalidatePublicQuestionnaireAnalysisContent,
   revalidatePublicQuestionnaireInviteContent,
@@ -69,6 +70,10 @@ vi.mock("@/lib/public/server/questionnaire-page", () => ({
 vi.mock("@/lib/public/server/questionnaire-report-page", () => ({
   PUBLIC_QUESTIONNAIRE_REPORT_CACHE_TAG: "public-questionnaire-report",
   getPublicQuestionnaireReportCacheTag: (id: string) => `public-questionnaire-report:${id}`,
+}));
+
+vi.mock("@/lib/public/server/map-page", () => ({
+  PUBLIC_MAP_PAGE_CACHE_TAG: "public-map",
 }));
 
 vi.mock("@/lib/server/modules/media/service/public", () => ({
@@ -168,6 +173,17 @@ describe("public cache revalidation", () => {
       PUBLIC_SITEMAP_CACHE_TAG,
       "public-questionnaire-report",
       `public-questionnaire-report:${questionnaireId}`,
+    ]);
+  });
+
+  it("expires the map page and sitemap with the pages that show the map teaser", () => {
+    revalidatePublicMapContent();
+
+    expectExpiredTags([
+      PUBLIC_HOME_CACHE_TAG,
+      PUBLIC_ISSUE_PAGE_CACHE_TAG,
+      "public-map",
+      PUBLIC_SITEMAP_CACHE_TAG,
     ]);
   });
 });

@@ -2213,6 +2213,7 @@ export type LessonScalarFieldEnum = (typeof LessonScalarFieldEnum)[keyof typeof 
 export const MapScalarFieldEnum = {
   id: 'id',
   title: 'title',
+  slug: 'slug',
   titleStyled: 'titleStyled',
   descriptionRich: 'descriptionRich',
   homeVariant: 'homeVariant',

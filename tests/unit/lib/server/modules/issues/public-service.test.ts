@@ -7,7 +7,9 @@ const publicIssuesRepositoryMock = vi.hoisted(() => ({
 }));
 
 const publicCoursesServiceMock = vi.hoisted(() => ({ getByIds: vi.fn().mockResolvedValue([]) }));
-const publicMapsServiceMock = vi.hoisted(() => ({ getByIds: vi.fn().mockResolvedValue([]) }));
+const publicMapsServiceMock = vi.hoisted(() => ({
+  getTeasersByIds: vi.fn().mockResolvedValue([]),
+}));
 const publicQuestionnairesServiceMock = vi.hoisted(() => ({
   getOpenInvitesByIds: vi.fn().mockResolvedValue([]),
 }));

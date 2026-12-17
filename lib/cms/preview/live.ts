@@ -15,7 +15,7 @@ import type {
   IssueTitleStyled,
 } from "@/lib/server/modules/issues/schema";
 import type { PublicLessonDetailDto } from "@/lib/server/modules/lessons/dto/public";
-import type { PublicMapDetailDto } from "@/lib/server/modules/maps/dto/public";
+import type { PublicMapTeaserDto } from "@/lib/server/modules/maps/dto/public";
 import type { PublicQuestionnaireReportTeaserDto } from "@/lib/server/modules/questionnaire-reports/dto/public";
 import type { PublicQuestionnaireInviteDto } from "@/lib/server/modules/questionnaires/dto/invite";
 
@@ -109,7 +109,7 @@ export type IssueLivePreviewInput = {
   homeVariant: IssueHomeVariant;
   articles: PublicIssueArticleSummaryDto[];
   courses?: PublicCourseDetailDto[];
-  maps?: PublicMapDetailDto[];
+  maps?: PublicMapTeaserDto[];
   questionnaireInvites?: PublicQuestionnaireInviteDto[];
   questionnaireReports?: PublicQuestionnaireReportTeaserDto[];
   publishedIssues?: PublicIssueListItem[];

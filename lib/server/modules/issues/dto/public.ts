@@ -7,7 +7,7 @@ import {
   issueHomeVariantSchema,
   issueTitleStyledSchema,
 } from "@/lib/server/modules/issues/schema";
-import { publicMapDetailDtoSchema } from "@/lib/server/modules/maps/dto/public";
+import { publicMapTeaserDtoSchema } from "@/lib/server/modules/maps/dto/public";
 import { publicQuestionnaireReportTeaserDtoSchema } from "@/lib/server/modules/questionnaire-reports/dto/public";
 import { publicQuestionnaireInviteDtoSchema } from "@/lib/server/modules/questionnaires/dto/invite";
 
@@ -43,7 +43,7 @@ export const publicIssueDtoSchema = z.object({
 export const publicIssueDetailDtoSchema = publicIssueDtoSchema.extend({
   articles: z.array(publicIssueArticleSummaryDtoSchema),
   courses: z.array(publicCourseDetailDtoSchema),
-  maps: z.array(publicMapDetailDtoSchema),
+  maps: z.array(publicMapTeaserDtoSchema),
   questionnaireInvites: z.array(publicQuestionnaireInviteDtoSchema).optional(),
   questionnaireReports: z.array(publicQuestionnaireReportTeaserDtoSchema).optional(),
   previewIssues: z
