@@ -33,7 +33,7 @@ describe("printed next-issue article", () => {
       createElement(PrintBackCover, { backCover, qrCode: null, siteLabel: "middleware.media" }),
     );
 
-    expect(html).toContain('data-print-label="Nel prossimo numero"');
+    expect(html).not.toContain("data-print-label");
     expect(html).toContain("Apertura dell’articolo.");
     expect(html).toContain("Conclusione integrale.");
     expect(html).toContain('data-print-fit-pages="1"');
