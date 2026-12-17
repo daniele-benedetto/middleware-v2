@@ -54,6 +54,15 @@ export const QuestionnaireStatus = {
 export type QuestionnaireStatus = (typeof QuestionnaireStatus)[keyof typeof QuestionnaireStatus]
 
 
+export const QuestionnaireReportStatus = {
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type QuestionnaireReportStatus = (typeof QuestionnaireReportStatus)[keyof typeof QuestionnaireReportStatus]
+
+
 export const AuditLogOutcome = {
   SUCCESS: 'SUCCESS',
   FAILURE: 'FAILURE'

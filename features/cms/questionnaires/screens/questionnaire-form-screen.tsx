@@ -8,7 +8,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ClipboardList, GripVertical, Plus, Save, Trash2, X } from "lucide-react";
+import { ChartColumn, ClipboardList, GripVertical, Plus, Save, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ChangeEvent, type HTMLAttributes, type ReactNode } from "react";
 
@@ -514,6 +514,17 @@ function QuestionnaireFormContent({
               >
                 <ClipboardList aria-hidden />
                 {text.viewResponses}
+              </CmsActionButton>
+            ) : null}
+            {mode === "edit" && questionnaireId ? (
+              <CmsActionButton
+                type="button"
+                variant="outline"
+                onClick={() => router.push(cmsCrudRoutes.questionnaires.report(questionnaireId))}
+                disabled={busy}
+              >
+                <ChartColumn aria-hidden />
+                {i18n.cms.questionnaireReports.openFromQuestionnaire}
               </CmsActionButton>
             ) : null}
             <CmsActionButton variant="outline" onClick={onCancel} disabled={busy}>

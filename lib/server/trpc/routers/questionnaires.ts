@@ -17,7 +17,6 @@ import {
   questionnaireDraftsOverviewDtoSchema,
 } from "@/lib/server/modules/questionnaires/dto/drafts";
 import { publicQuestionnaireInviteDtoSchema } from "@/lib/server/modules/questionnaires/dto/invite";
-import { publicQuestionnaireAnalysisDtoSchema } from "@/lib/server/modules/questionnaires/dto/public";
 import {
   questionnaireFieldAnswersDtoSchema,
   questionnaireSummaryDtoSchema,
@@ -63,7 +62,6 @@ const fieldAnswersInput = paginationInputSchema.extend({
 });
 const draftListInput = paginationInputSchema.merge(questionnaireDraftsFilterInputSchema);
 const summaryInput = id.extend({ filter: questionnaireRuleSchema.optional() });
-const closedAnalysesInput = z.object({ ids: z.array(z.string().uuid()).max(50) });
 const openInvitesInput = z.object({ ids: z.array(z.string().uuid()).max(50) });
 const role = requireRoleMiddleware(questionnairesPolicy.allowedRoles);
 const resultsRole = requireRoleMiddleware(questionnairesPolicy.resultsRoles);
@@ -85,14 +83,6 @@ export const questionnairesRouter = router({
       cmsQuestionnairesService
         .getById(input.id)
         .then((x) => parseOutput(x, questionnaireDetailDtoSchema)),
-    ),
-  getClosedAnalysesByIds: protectedProcedure
-    .use(role)
-    .input(closedAnalysesInput)
-    .query(async ({ input }) =>
-      (await publicQuestionnairesService.getClosedAnalysesByIds(input.ids)).map((analysis) =>
-        parseOutput(analysis, publicQuestionnaireAnalysisDtoSchema),
-      ),
     ),
   getOpenInvitesByIds: protectedProcedure
     .use(role)

@@ -66,6 +66,7 @@ export const ModelName = {
   MapItem: 'MapItem',
   Page: 'Page',
   Questionnaire: 'Questionnaire',
+  QuestionnaireReport: 'QuestionnaireReport',
   QuestionnaireResponse: 'QuestionnaireResponse',
   QuestionnaireDraft: 'QuestionnaireDraft',
   GlobalSearchDocument: 'GlobalSearchDocument',
@@ -333,6 +334,24 @@ export const QuestionnaireScalarFieldEnum = {
 } as const
 
 export type QuestionnaireScalarFieldEnum = (typeof QuestionnaireScalarFieldEnum)[keyof typeof QuestionnaireScalarFieldEnum]
+
+
+export const QuestionnaireReportScalarFieldEnum = {
+  id: 'id',
+  questionnaireId: 'questionnaireId',
+  title: 'title',
+  titleStyled: 'titleStyled',
+  lede: 'lede',
+  contentRich: 'contentRich',
+  keyFigures: 'keyFigures',
+  homeVariant: 'homeVariant',
+  status: 'status',
+  publishedAt: 'publishedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type QuestionnaireReportScalarFieldEnum = (typeof QuestionnaireReportScalarFieldEnum)[keyof typeof QuestionnaireReportScalarFieldEnum]
 
 
 export const QuestionnaireResponseScalarFieldEnum = {

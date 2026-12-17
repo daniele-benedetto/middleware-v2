@@ -412,6 +412,7 @@ export const ModelName = {
   MapItem: 'MapItem',
   Page: 'Page',
   Questionnaire: 'Questionnaire',
+  QuestionnaireReport: 'QuestionnaireReport',
   QuestionnaireResponse: 'QuestionnaireResponse',
   QuestionnaireDraft: 'QuestionnaireDraft',
   GlobalSearchDocument: 'GlobalSearchDocument',
@@ -432,7 +433,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "author" | "session" | "account" | "verification" | "issue" | "category" | "article" | "articlePopularity" | "course" | "lesson" | "map" | "mapItem" | "page" | "questionnaire" | "questionnaireResponse" | "questionnaireDraft" | "globalSearchDocument" | "navigationMenu" | "auditLog"
+    modelProps: "user" | "author" | "session" | "account" | "verification" | "issue" | "category" | "article" | "articlePopularity" | "course" | "lesson" | "map" | "mapItem" | "page" | "questionnaire" | "questionnaireReport" | "questionnaireResponse" | "questionnaireDraft" | "globalSearchDocument" | "navigationMenu" | "auditLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1546,6 +1547,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    QuestionnaireReport: {
+      payload: Prisma.$QuestionnaireReportPayload<ExtArgs>
+      fields: Prisma.QuestionnaireReportFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.QuestionnaireReportFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.QuestionnaireReportFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload>
+        }
+        findFirst: {
+          args: Prisma.QuestionnaireReportFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.QuestionnaireReportFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload>
+        }
+        findMany: {
+          args: Prisma.QuestionnaireReportFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload>[]
+        }
+        create: {
+          args: Prisma.QuestionnaireReportCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload>
+        }
+        createMany: {
+          args: Prisma.QuestionnaireReportCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.QuestionnaireReportCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload>[]
+        }
+        delete: {
+          args: Prisma.QuestionnaireReportDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload>
+        }
+        update: {
+          args: Prisma.QuestionnaireReportUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload>
+        }
+        deleteMany: {
+          args: Prisma.QuestionnaireReportDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.QuestionnaireReportUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.QuestionnaireReportUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload>[]
+        }
+        upsert: {
+          args: Prisma.QuestionnaireReportUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionnaireReportPayload>
+        }
+        aggregate: {
+          args: Prisma.QuestionnaireReportAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateQuestionnaireReport>
+        }
+        groupBy: {
+          args: Prisma.QuestionnaireReportGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuestionnaireReportGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.QuestionnaireReportCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuestionnaireReportCountAggregateOutputType> | number
+        }
+      }
+    }
     QuestionnaireResponse: {
       payload: Prisma.$QuestionnaireResponsePayload<ExtArgs>
       fields: Prisma.QuestionnaireResponseFieldRefs
@@ -2201,6 +2276,24 @@ export const QuestionnaireScalarFieldEnum = {
 export type QuestionnaireScalarFieldEnum = (typeof QuestionnaireScalarFieldEnum)[keyof typeof QuestionnaireScalarFieldEnum]
 
 
+export const QuestionnaireReportScalarFieldEnum = {
+  id: 'id',
+  questionnaireId: 'questionnaireId',
+  title: 'title',
+  titleStyled: 'titleStyled',
+  lede: 'lede',
+  contentRich: 'contentRich',
+  keyFigures: 'keyFigures',
+  homeVariant: 'homeVariant',
+  status: 'status',
+  publishedAt: 'publishedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type QuestionnaireReportScalarFieldEnum = (typeof QuestionnaireReportScalarFieldEnum)[keyof typeof QuestionnaireReportScalarFieldEnum]
+
+
 export const QuestionnaireResponseScalarFieldEnum = {
   id: 'id',
   questionnaireId: 'questionnaireId',
@@ -2484,6 +2577,20 @@ export type ListEnumQuestionnaireStatusFieldRefInput<$PrismaModel> = FieldRefInp
 
 
 /**
+ * Reference to a field of type 'QuestionnaireReportStatus'
+ */
+export type EnumQuestionnaireReportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QuestionnaireReportStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'QuestionnaireReportStatus[]'
+ */
+export type ListEnumQuestionnaireReportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QuestionnaireReportStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'AuditLogOutcome'
  */
 export type EnumAuditLogOutcomeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AuditLogOutcome'>
@@ -2676,6 +2783,7 @@ export type GlobalOmitConfig = {
   mapItem?: Prisma.MapItemOmit
   page?: Prisma.PageOmit
   questionnaire?: Prisma.QuestionnaireOmit
+  questionnaireReport?: Prisma.QuestionnaireReportOmit
   questionnaireResponse?: Prisma.QuestionnaireResponseOmit
   questionnaireDraft?: Prisma.QuestionnaireDraftOmit
   globalSearchDocument?: Prisma.GlobalSearchDocumentOmit

@@ -1,6 +1,5 @@
 const publicQuestionnairesRepositoryMock = vi.hoisted(() => ({
   getBySlug: vi.fn(),
-  getClosedAnalysesByIds: vi.fn(),
   getOpenInvitesByIds: vi.fn(),
 }));
 
@@ -75,24 +74,6 @@ function questionnaireRecord(
   };
 }
 
-function analysisRecord(overrides: Partial<{ definition: unknown; closedAt: Date | null }> = {}) {
-  return {
-    id: ids.questionnaire,
-    title: "Questionario",
-    titleStyled: null,
-    homeVariant: "black",
-    descriptionRich: null,
-    closedAt,
-    definition: definition(),
-    responses: Array.from({ length: 5 }, () => [
-      { answers: { [ids.boolean]: true } },
-      { answers: { [ids.boolean]: false } },
-      { answers: {} },
-    ]).flat(),
-    ...overrides,
-  };
-}
-
 describe("public questionnaires service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -124,39 +105,6 @@ describe("public questionnaires service", () => {
       await expect(publicQuestionnairesService.getBySlug("missing")).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
-    });
-  });
-
-  describe("getClosedAnalysesByIds", () => {
-    it("aggregates the public fields and drops questionnaires without results", async () => {
-      publicQuestionnairesRepositoryMock.getClosedAnalysesByIds.mockResolvedValue([
-        analysisRecord(),
-        analysisRecord({ definition: definition({ publicBoolean: false }) }),
-      ]);
-
-      const analyses = await publicQuestionnairesService.getClosedAnalysesByIds([
-        ids.questionnaire,
-      ]);
-
-      expect(analyses).toHaveLength(1);
-      const [analysis] = analyses;
-      expect(analysis).toMatchObject({ id: ids.questionnaire, closedAt: closedAt.toISOString() });
-      expect(analysis).not.toHaveProperty("slug");
-      expect(analysis).not.toHaveProperty("totalResponses");
-      expect(analysis?.fields).toHaveLength(1);
-      expect(analysis?.fields[0]).toMatchObject({
-        id: ids.boolean,
-        hasResponses: true,
-        truePercentage: 50,
-        falsePercentage: 50,
-      });
-      expect(analysis?.sections).toEqual([
-        { id: ids.step, title: null, description: null, fieldIds: [ids.boolean] },
-      ]);
-      expect(JSON.stringify(analysis)).not.toMatch(
-        /"(responseCount|missingCount|trueCount|falseCount)"/,
-      );
-      expect(JSON.stringify(analysis)).not.toContain(ids.text);
     });
   });
 });

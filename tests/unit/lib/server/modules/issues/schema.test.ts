@@ -129,11 +129,11 @@ describe("issues schemas", () => {
     ]);
   });
 
-  it("keeps invite and analysis blocks of the same questionnaire independent", () => {
+  it("keeps invite and report blocks of the same questionnaire independent", () => {
     const questionnaireId = "00000000-0000-4000-8000-000000000001";
     const homeBlocks = [
       { id: "invito", type: "questionnaireInvite", questionnaireId },
-      { id: "analisi", type: "questionnaireAnalysis", questionnaireId },
+      { id: "risultati", type: "questionnaireReport", questionnaireId },
     ];
 
     expect(createIssueInputSchema.parse({ title: "Issue 01", homeBlocks }).homeBlocks).toEqual(
@@ -141,11 +141,41 @@ describe("issues schemas", () => {
     );
   });
 
+  it("drops retired questionnaire analysis blocks instead of rejecting stored home blocks", () => {
+    const questionnaireId = "00000000-0000-4000-8000-000000000001";
+    const invite = { id: "invito", type: "questionnaireInvite", questionnaireId };
+
+    expect(
+      createIssueInputSchema.parse({
+        title: "Issue 01",
+        homeBlocks: [invite, { id: "analisi", type: "questionnaireAnalysis", questionnaireId }],
+      }).homeBlocks,
+    ).toEqual([invite]);
+  });
+
   it("rejects questionnaire invite blocks with an invalid questionnaire id", () => {
     expect(
       createIssueInputSchema.safeParse({
         title: "Issue 01",
         homeBlocks: [{ id: "invito", type: "questionnaireInvite", questionnaireId: "aperto" }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts questionnaire report blocks and rejects article ids on them", () => {
+    const questionnaireId = "00000000-0000-4000-8000-000000000003";
+    const homeBlocks = [
+      { id: "risultati", type: "questionnaireReport", questionnaireId },
+      { id: "risultati-vuoto", type: "questionnaireReport", questionnaireId: null },
+    ];
+
+    expect(createIssueInputSchema.parse({ title: "Issue 01", homeBlocks }).homeBlocks).toEqual(
+      homeBlocks,
+    );
+    expect(
+      createIssueInputSchema.safeParse({
+        title: "Issue 01",
+        homeBlocks: [{ id: "risultati", type: "questionnaireReport", questionnaireId: "chiuso" }],
       }).success,
     ).toBe(false);
   });

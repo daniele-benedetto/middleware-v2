@@ -7,6 +7,7 @@ import {
   revalidatePublicPageContent,
   revalidatePublicQuestionnaireAnalysisContent,
   revalidatePublicQuestionnaireInviteContent,
+  revalidatePublicQuestionnaireReportContent,
 } from "@/lib/public/server/revalidation";
 
 const PUBLIC_ARTICLE_PAGE_CACHE_TAG = "public-article";
@@ -63,6 +64,11 @@ vi.mock("@/lib/public/server/questionnaire-page", () => ({
   PUBLIC_QUESTIONNAIRE_PAGE_CACHE_TAG: "public-questionnaire",
   getPublicQuestionnaireAnalysisCacheTag: (id: string) => `public-questionnaire-analysis:${id}`,
   getPublicQuestionnaireInviteCacheTag: (id: string) => `public-questionnaire-invite:${id}`,
+}));
+
+vi.mock("@/lib/public/server/questionnaire-report-page", () => ({
+  PUBLIC_QUESTIONNAIRE_REPORT_CACHE_TAG: "public-questionnaire-report",
+  getPublicQuestionnaireReportCacheTag: (id: string) => `public-questionnaire-report:${id}`,
 }));
 
 vi.mock("@/lib/server/modules/media/service/public", () => ({
@@ -148,6 +154,20 @@ describe("public cache revalidation", () => {
       PUBLIC_ISSUE_PAGE_CACHE_TAG,
       PUBLIC_QUESTIONNAIRE_PAGE_CACHE_TAG,
       `public-questionnaire-invite:${questionnaireId}`,
+    ]);
+  });
+
+  it("expires the report tags with the pages that link the report", () => {
+    const questionnaireId = "00000000-0000-4000-8000-000000000002";
+
+    revalidatePublicQuestionnaireReportContent(questionnaireId);
+
+    expectExpiredTags([
+      PUBLIC_HOME_CACHE_TAG,
+      PUBLIC_ISSUE_PAGE_CACHE_TAG,
+      PUBLIC_SITEMAP_CACHE_TAG,
+      "public-questionnaire-report",
+      `public-questionnaire-report:${questionnaireId}`,
     ]);
   });
 });

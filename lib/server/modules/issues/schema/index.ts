@@ -58,16 +58,16 @@ export const issueHomeMapBlockSchema = z.object({
   printSettings: issueHomeBlockPrintSettingsSchema.optional(),
 });
 
-export const issueHomeQuestionnaireAnalysisBlockSchema = z.object({
+export const issueHomeQuestionnaireInviteBlockSchema = z.object({
   id: z.string().trim().min(1),
-  type: z.literal("questionnaireAnalysis"),
+  type: z.literal("questionnaireInvite"),
   questionnaireId: z.string().uuid().nullable(),
   printSettings: issueHomeBlockPrintSettingsSchema.optional(),
 });
 
-export const issueHomeQuestionnaireInviteBlockSchema = z.object({
+export const issueHomeQuestionnaireReportBlockSchema = z.object({
   id: z.string().trim().min(1),
-  type: z.literal("questionnaireInvite"),
+  type: z.literal("questionnaireReport"),
   questionnaireId: z.string().uuid().nullable(),
   printSettings: issueHomeBlockPrintSettingsSchema.optional(),
 });
@@ -83,20 +83,36 @@ export const issueHomeBlockSchema = z.discriminatedUnion("type", [
   issueHomeArticleBlockSchema,
   issueHomeCourseBlockSchema,
   issueHomeMapBlockSchema,
-  issueHomeQuestionnaireAnalysisBlockSchema,
   issueHomeQuestionnaireInviteBlockSchema,
+  issueHomeQuestionnaireReportBlockSchema,
   issueHomePreviewBlockSchema,
 ]);
 
-export const issueHomeBlocksSchema = z
+const RETIRED_HOME_BLOCK_TYPES = new Set(["questionnaireAnalysis"]);
+
+function isRetiredHomeBlock(block: unknown) {
+  return (
+    typeof block === "object" &&
+    block !== null &&
+    "type" in block &&
+    typeof block.type === "string" &&
+    RETIRED_HOME_BLOCK_TYPES.has(block.type)
+  );
+}
+
+function dropRetiredHomeBlocks(value: unknown) {
+  return Array.isArray(value) ? value.filter((block) => !isRetiredHomeBlock(block)) : value;
+}
+
+const activeIssueHomeBlocksSchema = z
   .array(issueHomeBlockSchema)
   .refine(
     (blocks) => {
       const articleIds = blocks.flatMap((block) =>
         block.type === "course" ||
         block.type === "map" ||
-        block.type === "questionnaireAnalysis" ||
         block.type === "questionnaireInvite" ||
+        block.type === "questionnaireReport" ||
         block.type === "preview"
           ? []
           : block.articleIds,
@@ -110,6 +126,11 @@ export const issueHomeBlocksSchema = z
   .refine((blocks) => blocks.filter((block) => block.type === "preview").length <= 1, {
     message: "an issue can include one preview block only",
   });
+
+export const issueHomeBlocksSchema = z.preprocess(
+  dropRetiredHomeBlocks,
+  activeIssueHomeBlocksSchema,
+);
 
 export const issuePrintSettingsSchema = z.object({
   showIssueNumber: z.boolean().default(true),
@@ -176,11 +197,11 @@ export type IssueHomeBlockPrintSettings = z.infer<typeof issueHomeBlockPrintSett
 export type IssueHomeArticlePrintLayout = z.infer<typeof issueHomeArticlePrintLayoutSchema>;
 export type IssueHomeCourseBlock = z.infer<typeof issueHomeCourseBlockSchema>;
 export type IssueHomeMapBlock = z.infer<typeof issueHomeMapBlockSchema>;
-export type IssueHomeQuestionnaireAnalysisBlock = z.infer<
-  typeof issueHomeQuestionnaireAnalysisBlockSchema
->;
 export type IssueHomeQuestionnaireInviteBlock = z.infer<
   typeof issueHomeQuestionnaireInviteBlockSchema
+>;
+export type IssueHomeQuestionnaireReportBlock = z.infer<
+  typeof issueHomeQuestionnaireReportBlockSchema
 >;
 export type IssueHomePreviewBlock = z.infer<typeof issueHomePreviewBlockSchema>;
 export type IssueHomeBlocks = z.infer<typeof issueHomeBlocksSchema>;

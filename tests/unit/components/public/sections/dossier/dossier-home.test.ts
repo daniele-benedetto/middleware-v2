@@ -46,7 +46,6 @@ describe("DossierHome", () => {
       articles: [openingArticle, closingArticle],
       courses: [],
       maps: [],
-      questionnaireAnalyses: [],
       homeBlocks: [
         {
           id: "opening",

@@ -384,7 +384,10 @@ function toGridRowRecords(
   });
 }
 
-function aggregateGridRows(field: QuestionnaireGridField, records: AnalysisResponseRecord[]) {
+export function aggregateQuestionnaireGridRows(
+  field: QuestionnaireGridField,
+  records: AnalysisResponseRecord[],
+) {
   return toQuestionnaireGridRowFields(field).map((rowField) =>
     aggregateChoice(
       rowField,
@@ -398,7 +401,7 @@ function toPublicSectionFields(
   records: AnalysisResponseRecord[],
 ): PublicQuestionnaireAnalysisDto["fields"] {
   if (field.type === "grid") {
-    return [toPublicQuestionnaireGridField(field, aggregateGridRows(field, records))];
+    return [toPublicQuestionnaireGridField(field, aggregateQuestionnaireGridRows(field, records))];
   }
   const analysis = aggregateQuestionnaireAnalysisField(field, records);
   return analysis ? [toPublicQuestionnaireAnalysisField(analysis)] : [];

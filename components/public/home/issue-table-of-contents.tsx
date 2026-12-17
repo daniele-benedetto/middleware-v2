@@ -13,7 +13,7 @@ export type IssueTableOfContentsItem = {
   label: string;
   number?: number;
   type: "article" | "course" | "map" | "questionnaire" | "questionnaireResults";
-  icon?: "course" | "map" | "questionnaireAnalysis" | "questionnaireInvite" | "preview";
+  icon?: "course" | "map" | "questionnaireReport" | "questionnaireInvite" | "preview";
 };
 
 export type IssueTableOfContentsIssue = {
@@ -27,7 +27,7 @@ export type IssueTableOfContentsIssue = {
 const blockIcons = {
   course: GraduationCap,
   map: Map,
-  questionnaireAnalysis: ChartBar,
+  questionnaireReport: ChartBar,
   questionnaireInvite: ClipboardList,
   preview: Newspaper,
 } as const;

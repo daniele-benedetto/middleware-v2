@@ -41,11 +41,11 @@ function resolveConfiguredBlocks(issue: PublicCurrentIssueDetail): ResolvedHomeB
   const articlesById = new Map(issue.articles.map((article) => [article.id, article]));
   const coursesById = new Map(issue.courses.map((course) => [course.id, course]));
   const mapsById = new Map(issue.maps.map((map) => [map.id, map]));
-  const questionnaireAnalysesById = new Map(
-    (issue.questionnaireAnalyses ?? []).map((analysis) => [analysis.id, analysis]),
-  );
   const questionnaireInvitesById = new Map(
     (issue.questionnaireInvites ?? []).map((invite) => [invite.id, invite]),
+  );
+  const questionnaireReportsById = new Map(
+    (issue.questionnaireReports ?? []).map((report) => [report.questionnaireId, report]),
   );
   const previewIssuesById = new Map(
     (issue.previewIssues ?? []).map((preview) => [preview.id, preview]),
@@ -74,18 +74,6 @@ function resolveConfiguredBlocks(issue: PublicCurrentIssueDetail): ResolvedHomeB
       continue;
     }
 
-    if (rawBlock.type === "questionnaireAnalysis") {
-      const questionnaireAnalysis = rawBlock.questionnaireId
-        ? questionnaireAnalysesById.get(rawBlock.questionnaireId)
-        : null;
-
-      if (questionnaireAnalysis) {
-        blocks.push({ id: rawBlock.id, type: "questionnaireAnalysis", questionnaireAnalysis });
-      }
-
-      continue;
-    }
-
     if (rawBlock.type === "questionnaireInvite") {
       const questionnaireInvite = rawBlock.questionnaireId
         ? questionnaireInvitesById.get(rawBlock.questionnaireId)
@@ -93,6 +81,18 @@ function resolveConfiguredBlocks(issue: PublicCurrentIssueDetail): ResolvedHomeB
 
       if (questionnaireInvite) {
         blocks.push({ id: rawBlock.id, type: "questionnaireInvite", questionnaireInvite });
+      }
+
+      continue;
+    }
+
+    if (rawBlock.type === "questionnaireReport") {
+      const questionnaireReport = rawBlock.questionnaireId
+        ? questionnaireReportsById.get(rawBlock.questionnaireId)
+        : null;
+
+      if (questionnaireReport) {
+        blocks.push({ id: rawBlock.id, type: "questionnaireReport", questionnaireReport });
       }
 
       continue;

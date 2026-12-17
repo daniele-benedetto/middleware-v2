@@ -61,8 +61,8 @@ function resolveNarrativeBlocks(issue: IssueNumberingSource): NarrativeBlock[] {
     if (
       rawBlock.type === "course" ||
       rawBlock.type === "map" ||
-      rawBlock.type === "questionnaireAnalysis" ||
       rawBlock.type === "questionnaireInvite" ||
+      rawBlock.type === "questionnaireReport" ||
       rawBlock.type === "preview"
     ) {
       continue;

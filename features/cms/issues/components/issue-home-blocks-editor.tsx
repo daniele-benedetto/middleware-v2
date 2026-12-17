@@ -33,8 +33,8 @@ import {
   createEmptyCourseHomeBlock,
   createEmptyMapHomeBlock,
   createEmptyPreviewHomeBlock,
-  createEmptyQuestionnaireAnalysisHomeBlock,
   createEmptyQuestionnaireInviteHomeBlock,
+  createEmptyQuestionnaireReportHomeBlock,
   createEmptyHomeBlock,
   isArticleHomeBlock,
   isSingleArticleBlock,
@@ -107,16 +107,16 @@ type IssueHomeBlocksEditorText = {
   map: string;
   mapPlaceholder: string;
   typeMap: string;
-  typeQuestionnaireAnalysis: string;
-  questionnaireAnalysis: string;
-  questionnaireAnalysisPlaceholder: string;
-  questionnaireAnalysisLoading: string;
-  questionnaireAnalysisUnavailable: string;
   typeQuestionnaireInvite: string;
   questionnaireInvite: string;
   questionnaireInvitePlaceholder: string;
   questionnaireInviteLoading: string;
   questionnaireInviteUnavailable: string;
+  typeQuestionnaireReport: string;
+  questionnaireReport: string;
+  questionnaireReportPlaceholder: string;
+  questionnaireReportLoading: string;
+  questionnaireReportUnavailable: string;
   typePreview: string;
   previewIssue: string;
   previewIssuePlaceholder: string;
@@ -129,10 +129,10 @@ type IssueHomeBlocksEditorProps = {
   maps: IssueHomeBlockMap[];
   questionnaires: IssueHomeBlockQuestionnaire[];
   onQuestionnaireSearchChange?: (value: string) => void;
-  questionnaireAnalysisAvailability?: Record<string, "loading" | "available" | "unavailable">;
   openQuestionnaires: IssueHomeBlockQuestionnaire[];
   onOpenQuestionnaireSearchChange?: (value: string) => void;
   questionnaireInviteAvailability?: Record<string, "loading" | "available" | "unavailable">;
+  questionnaireReportAvailability?: Record<string, "loading" | "available" | "unavailable">;
   previewIssues: IssueHomeBlockPreviewIssue[];
   disabled?: boolean;
   text: IssueHomeBlocksEditorText;
@@ -148,8 +148,8 @@ const blockTypeOptions = [
   { value: "closing", labelKey: "typeClosing" },
   { value: "course", labelKey: "typeCourse" },
   { value: "map", labelKey: "typeMap" },
-  { value: "questionnaireAnalysis", labelKey: "typeQuestionnaireAnalysis" },
   { value: "questionnaireInvite", labelKey: "typeQuestionnaireInvite" },
+  { value: "questionnaireReport", labelKey: "typeQuestionnaireReport" },
   { value: "preview", labelKey: "typePreview" },
 ] as const;
 
@@ -186,10 +186,10 @@ export function IssueHomeBlocksEditor({
   maps,
   questionnaires,
   onQuestionnaireSearchChange,
-  questionnaireAnalysisAvailability,
   openQuestionnaires,
   onOpenQuestionnaireSearchChange,
   questionnaireInviteAvailability,
+  questionnaireReportAvailability,
   previewIssues,
   disabled,
   text,
@@ -252,10 +252,10 @@ export function IssueHomeBlocksEditor({
         })
       : block.type === "map"
         ? createEmptyMapHomeBlock()
-        : block.type === "questionnaireAnalysis"
-          ? createEmptyQuestionnaireAnalysisHomeBlock()
-          : block.type === "questionnaireInvite"
-            ? createEmptyQuestionnaireInviteHomeBlock()
+        : block.type === "questionnaireInvite"
+          ? createEmptyQuestionnaireInviteHomeBlock()
+          : block.type === "questionnaireReport"
+            ? createEmptyQuestionnaireReportHomeBlock()
             : block.type === "preview"
               ? createEmptyPreviewHomeBlock()
               : createEmptyCourseHomeBlock();
@@ -490,10 +490,10 @@ export function IssueHomeBlocksEditor({
                                 ? text.articleCount(block.articleIds.length)
                                 : block.type === "map"
                                   ? text.map
-                                  : block.type === "questionnaireAnalysis"
-                                    ? text.questionnaireAnalysis
-                                    : block.type === "questionnaireInvite"
-                                      ? text.questionnaireInvite
+                                  : block.type === "questionnaireInvite"
+                                    ? text.questionnaireInvite
+                                    : block.type === "questionnaireReport"
+                                      ? text.questionnaireReport
                                       : block.type === "preview"
                                         ? text.previewIssue
                                         : text.course}
@@ -567,13 +567,13 @@ export function IssueHomeBlocksEditor({
                                       ? createEmptyCourseHomeBlock(`${block.id}-course`)
                                       : nextType === "map"
                                         ? createEmptyMapHomeBlock(`${block.id}-map`)
-                                        : nextType === "questionnaireAnalysis"
-                                          ? createEmptyQuestionnaireAnalysisHomeBlock(
-                                              `${block.id}-questionnaire-analysis`,
+                                        : nextType === "questionnaireInvite"
+                                          ? createEmptyQuestionnaireInviteHomeBlock(
+                                              `${block.id}-questionnaire-invite`,
                                             )
-                                          : nextType === "questionnaireInvite"
-                                            ? createEmptyQuestionnaireInviteHomeBlock(
-                                                `${block.id}-questionnaire-invite`,
+                                          : nextType === "questionnaireReport"
+                                            ? createEmptyQuestionnaireReportHomeBlock(
+                                                `${block.id}-questionnaire-report`,
                                               )
                                             : nextType === "preview"
                                               ? createEmptyPreviewHomeBlock(`${block.id}-preview`)
@@ -615,44 +615,6 @@ export function IssueHomeBlocksEditor({
                                 />
                               </CmsFormField>
                             ) : null}
-                            {block.type === "questionnaireAnalysis" ? (
-                              <CmsFormField
-                                label={text.questionnaireAnalysis}
-                                htmlFor={`${block.id}-questionnaire-analysis`}
-                              >
-                                <CmsSearchSelect
-                                  value={block.questionnaireId ?? ""}
-                                  placeholder={text.questionnaireAnalysisPlaceholder}
-                                  disabled={disabled || questionnaires.length === 0}
-                                  onSearchChange={onQuestionnaireSearchChange}
-                                  options={questionnaires.map((questionnaire) => ({
-                                    value: questionnaire.id,
-                                    label:
-                                      questionnaire.responseCount === undefined
-                                        ? questionnaire.title
-                                        : `${questionnaire.title} (${questionnaire.responseCount})`,
-                                  }))}
-                                  onValueChange={(questionnaireId) =>
-                                    updateBlock(index, {
-                                      ...block,
-                                      questionnaireId: questionnaireId || null,
-                                    })
-                                  }
-                                />
-                                {block.questionnaireId &&
-                                questionnaireAnalysisAvailability?.[block.questionnaireId] ===
-                                  "loading" ? (
-                                  <CmsMetaText>{text.questionnaireAnalysisLoading}</CmsMetaText>
-                                ) : null}
-                                {block.questionnaireId &&
-                                questionnaireAnalysisAvailability?.[block.questionnaireId] ===
-                                  "unavailable" ? (
-                                  <CmsMetaText className="text-accent">
-                                    {text.questionnaireAnalysisUnavailable}
-                                  </CmsMetaText>
-                                ) : null}
-                              </CmsFormField>
-                            ) : null}
                             {block.type === "questionnaireInvite" ? (
                               <CmsFormField
                                 label={text.questionnaireInvite}
@@ -684,6 +646,41 @@ export function IssueHomeBlocksEditor({
                                   "unavailable" ? (
                                   <CmsMetaText className="text-accent">
                                     {text.questionnaireInviteUnavailable}
+                                  </CmsMetaText>
+                                ) : null}
+                              </CmsFormField>
+                            ) : null}
+                            {block.type === "questionnaireReport" ? (
+                              <CmsFormField
+                                label={text.questionnaireReport}
+                                htmlFor={`${block.id}-questionnaire-report`}
+                              >
+                                <CmsSearchSelect
+                                  value={block.questionnaireId ?? ""}
+                                  placeholder={text.questionnaireReportPlaceholder}
+                                  disabled={disabled || questionnaires.length === 0}
+                                  onSearchChange={onQuestionnaireSearchChange}
+                                  options={questionnaires.map((questionnaire) => ({
+                                    value: questionnaire.id,
+                                    label: questionnaire.title,
+                                  }))}
+                                  onValueChange={(questionnaireId) =>
+                                    updateBlock(index, {
+                                      ...block,
+                                      questionnaireId: questionnaireId || null,
+                                    })
+                                  }
+                                />
+                                {block.questionnaireId &&
+                                questionnaireReportAvailability?.[block.questionnaireId] ===
+                                  "loading" ? (
+                                  <CmsMetaText>{text.questionnaireReportLoading}</CmsMetaText>
+                                ) : null}
+                                {block.questionnaireId &&
+                                questionnaireReportAvailability?.[block.questionnaireId] ===
+                                  "unavailable" ? (
+                                  <CmsMetaText className="text-accent">
+                                    {text.questionnaireReportUnavailable}
                                   </CmsMetaText>
                                 ) : null}
                               </CmsFormField>

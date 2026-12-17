@@ -2,7 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { formatAnalysisWeekRange } from "@/components/public/sections/questionnaires/analysis-date-format";
-import { AnalysisFieldFigures } from "@/components/public/sections/questionnaires/analysis-field-figures";
 import {
   formatAnalysisBucket,
   formatAnalysisNumber,
@@ -318,26 +317,5 @@ describe("questionnaire analysis table", () => {
     expect(html).toMatch(/<th scope="col"[^>]*>Mai<\/th>/);
     expect(html).toContain("70%");
     expect(html).toContain("Troppe poche risposte per questa voce.");
-  });
-
-  it("shows the median and the middle half of numeric answers", () => {
-    const html = renderToStaticMarkup(
-      createElement(AnalysisFieldFigures, { field: publicNumericField }),
-    );
-
-    expect(html).toContain("Mediana");
-    expect(html).toContain("38");
-    expect(html).toContain("Metà delle risposte tra 30 e 45");
-  });
-
-  it("shows only the median for scales", () => {
-    const html = renderToStaticMarkup(
-      createElement(AnalysisFieldFigures, {
-        field: { ...publicNumericField, numericType: "scale", median: 4 },
-      }),
-    );
-
-    expect(html).toContain("Mediana");
-    expect(html).not.toContain("Metà delle risposte");
   });
 });

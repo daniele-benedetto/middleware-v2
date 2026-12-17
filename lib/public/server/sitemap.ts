@@ -8,6 +8,8 @@ import {
   getPublicStaticPagePath,
   isPublicStaticPageSlug,
 } from "@/lib/public/pages/static-pages";
+import { getQuestionnaireReportHref } from "@/lib/questionnaire-reports/href";
+import { publicQuestionnaireReportsRepository } from "@/lib/server/modules/questionnaire-reports/repository/public";
 
 export const PUBLIC_SITEMAP_CACHE_TAG = "public-sitemap";
 
@@ -25,6 +27,7 @@ export type PublicSitemapData = {
   issues: SitemapEntry[];
   courses: SitemapEntry[];
   lessons: SitemapEntry[];
+  questionnaireReports: SitemapEntry[];
   staticPages: SitemapEntry[];
 };
 
@@ -137,6 +140,15 @@ async function getLessonEntries(): Promise<SitemapEntry[]> {
   }));
 }
 
+async function getQuestionnaireReportEntries(): Promise<SitemapEntry[]> {
+  const reports = await publicQuestionnaireReportsRepository.listPublishedSlugs();
+
+  return reports.map((report) => ({
+    path: getQuestionnaireReportHref(report.questionnaire.slug),
+    lastModified: toLastModified(report.updatedAt, report.publishedAt),
+  }));
+}
+
 async function getStaticPageEntries(): Promise<SitemapEntry[]> {
   const pages = await prisma.page.findMany({
     where: {
@@ -188,6 +200,7 @@ export async function getPublicSitemapData(): Promise<PublicSitemapData> {
     issues,
     courses,
     lessons,
+    questionnaireReports,
     staticPages,
   ] = await Promise.all([
     getHomeLastModified().catch((error) => {
@@ -201,6 +214,7 @@ export async function getPublicSitemapData(): Promise<PublicSitemapData> {
     resolveOrEmpty("published issues", getIssueEntries),
     resolveOrEmpty("published courses", getCourseEntries),
     resolveOrEmpty("published lessons", getLessonEntries),
+    resolveOrEmpty("published questionnaire reports", getQuestionnaireReportEntries),
     resolveOrEmpty("published static pages", getStaticPageEntries),
   ]);
 
@@ -213,6 +227,7 @@ export async function getPublicSitemapData(): Promise<PublicSitemapData> {
     issues,
     courses,
     lessons,
+    questionnaireReports,
     staticPages,
   };
 }

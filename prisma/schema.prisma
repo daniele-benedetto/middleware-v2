@@ -37,6 +37,12 @@ enum QuestionnaireStatus {
   ARCHIVED
 }
 
+enum QuestionnaireReportStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
 enum AuditLogOutcome {
   SUCCESS
   FAILURE
@@ -331,10 +337,31 @@ model Questionnaire {
 
   responses QuestionnaireResponse[]
   drafts    QuestionnaireDraft[]
+  report    QuestionnaireReport?
 
   @@index([status, publishedAt])
   @@index([closedAt])
   @@map("questionnaires")
+}
+
+model QuestionnaireReport {
+  id              String                    @id @default(uuid())
+  questionnaireId String                    @unique
+  title           String
+  titleStyled     Json?
+  lede            String?
+  contentRich     Json
+  keyFigures      Json                      @default("[]")
+  homeVariant     String                    @default("black")
+  status          QuestionnaireReportStatus @default(DRAFT)
+  publishedAt     DateTime?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  questionnaire Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+
+  @@index([status, publishedAt])
+  @@map("questionnaire_reports")
 }
 
 model QuestionnaireResponse {

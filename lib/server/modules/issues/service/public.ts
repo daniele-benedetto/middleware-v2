@@ -8,6 +8,7 @@ import { publicCoursesService } from "@/lib/server/modules/courses/service/publi
 import { publicIssuesRepository } from "@/lib/server/modules/issues/repository/public";
 import { issueHomeBlocksSchema, issueHomeVariantSchema } from "@/lib/server/modules/issues/schema";
 import { publicMapsService } from "@/lib/server/modules/maps/service/public";
+import { publicQuestionnaireReportsService } from "@/lib/server/modules/questionnaire-reports/service/public";
 import { publicQuestionnairesService } from "@/lib/server/modules/questionnaires/service/public";
 
 import type { PaginationParams } from "@/lib/server/http/pagination";
@@ -77,20 +78,18 @@ const getMapIds = (blocks: IssueHomeBlocks | null) => [
   ),
 ];
 
-const getQuestionnaireAnalysisIds = (blocks: IssueHomeBlocks | null) => [
-  ...new Set(
-    (blocks ?? []).flatMap((block) =>
-      block.type === "questionnaireAnalysis" && block.questionnaireId
-        ? [block.questionnaireId]
-        : [],
-    ),
-  ),
-];
-
 const getQuestionnaireInviteIds = (blocks: IssueHomeBlocks | null) => [
   ...new Set(
     (blocks ?? []).flatMap((block) =>
       block.type === "questionnaireInvite" && block.questionnaireId ? [block.questionnaireId] : [],
+    ),
+  ),
+];
+
+const getQuestionnaireReportIds = (blocks: IssueHomeBlocks | null) => [
+  ...new Set(
+    (blocks ?? []).flatMap((block) =>
+      block.type === "questionnaireReport" && block.questionnaireId ? [block.questionnaireId] : [],
     ),
   ),
 ];
@@ -156,8 +155,8 @@ const toPublicIssueDetailDto = (issue: PublicIssueDetailRecord): PublicIssueDeta
     articles: (issue.articles ?? []).map(toPublicIssueArticleSummaryDto),
     courses: [],
     maps: [],
-    questionnaireAnalyses: [],
     questionnaireInvites: [],
+    questionnaireReports: [],
     previewIssues: [],
   };
 };
@@ -167,8 +166,8 @@ function getPreviewArticleId(blocks: IssueHomeBlocks | null, articleIds: Set<str
     (block) =>
       block.type !== "course" &&
       block.type !== "map" &&
-      block.type !== "questionnaireAnalysis" &&
       block.type !== "questionnaireInvite" &&
+      block.type !== "questionnaireReport" &&
       block.type !== "preview",
   );
   const opening = articleBlocks.find((block) => block.type === "opening");
@@ -228,6 +227,26 @@ async function getUpcomingNumberingById(id: string) {
   };
 }
 
+async function loadHomeBlockResources(blocks: IssueHomeBlocks | null) {
+  const [courses, maps, questionnaireInvites, questionnaireReports, previewIssues] =
+    await Promise.all([
+      publicCoursesService.getByIds(getCourseIds(blocks)),
+      publicMapsService.getByIds(getMapIds(blocks)),
+      publicQuestionnairesService.getOpenInvitesByIds(getQuestionnaireInviteIds(blocks)),
+      publicQuestionnaireReportsService.getPublishedTeasersByQuestionnaireIds(
+        getQuestionnaireReportIds(blocks),
+      ),
+      getPreviewIssues(blocks),
+    ]);
+  return {
+    courses,
+    maps,
+    questionnaireInvites,
+    questionnaireReports,
+    previewIssues,
+  };
+}
+
 export const publicIssuesService = {
   getPreviewIssueById,
   getUpcomingNumberingById,
@@ -254,17 +273,7 @@ export const publicIssuesService = {
     }
 
     const dto = toPublicIssueDetailDto(issue);
-    const [courses, maps, questionnaireAnalyses, questionnaireInvites, previewIssues] =
-      await Promise.all([
-        publicCoursesService.getByIds(getCourseIds(dto.homeBlocks)),
-        publicMapsService.getByIds(getMapIds(dto.homeBlocks)),
-        publicQuestionnairesService.getClosedAnalysesByIds(
-          getQuestionnaireAnalysisIds(dto.homeBlocks),
-        ),
-        publicQuestionnairesService.getOpenInvitesByIds(getQuestionnaireInviteIds(dto.homeBlocks)),
-        getPreviewIssues(dto.homeBlocks),
-      ]);
-    return { ...dto, courses, maps, questionnaireAnalyses, questionnaireInvites, previewIssues };
+    return { ...dto, ...(await loadHomeBlockResources(dto.homeBlocks)) };
   },
   async getBySlug(slug: string) {
     const issue = await publicIssuesRepository.getBySlug(slug);
@@ -274,16 +283,6 @@ export const publicIssuesService = {
     }
 
     const dto = toPublicIssueDetailDto(issue);
-    const [courses, maps, questionnaireAnalyses, questionnaireInvites, previewIssues] =
-      await Promise.all([
-        publicCoursesService.getByIds(getCourseIds(dto.homeBlocks)),
-        publicMapsService.getByIds(getMapIds(dto.homeBlocks)),
-        publicQuestionnairesService.getClosedAnalysesByIds(
-          getQuestionnaireAnalysisIds(dto.homeBlocks),
-        ),
-        publicQuestionnairesService.getOpenInvitesByIds(getQuestionnaireInviteIds(dto.homeBlocks)),
-        getPreviewIssues(dto.homeBlocks),
-      ]);
-    return { ...dto, courses, maps, questionnaireAnalyses, questionnaireInvites, previewIssues };
+    return { ...dto, ...(await loadHomeBlockResources(dto.homeBlocks)) };
   },
 };

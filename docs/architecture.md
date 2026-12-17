@@ -74,7 +74,7 @@ CMS page/request
 - List hooks keep previous data visible during filter, sort, and pagination changes.
 - Post-mutation cache invalidation is centralized in `lib/cms/trpc/invalidation.ts`.
 - The public home uses `lib/public/server/home.ts` as its single data loader for page rendering and metadata.
-- Public read loaders in `lib/public/server/*` are cached with `"use cache"` + `cacheLife("hours")` + a per-resource `cacheTag` (home, issue, issues archive, article, articles archive, course, static page, navigation, questionnaire, listen pages, sitemap). Keep `"use cache"` on deterministic async loaders with serializable arguments and return values, never at layout/route file level. Validate cache changes with the VPS Docker build, not only local `pnpm build`: DB-backed cache scopes that do not settle during prerender fail with `USE_CACHE_TIMEOUT`.
+- Public read loaders in `lib/public/server/*` are cached with `"use cache"` + `cacheLife("hours")` + a per-resource `cacheTag` (home, issue, issues archive, article, articles archive, course, static page, navigation, questionnaire, questionnaire report, listen pages, sitemap). Keep `"use cache"` on deterministic async loaders with serializable arguments and return values, never at layout/route file level. Validate cache changes with the VPS Docker build, not only local `pnpm build`: DB-backed cache scopes that do not settle during prerender fail with `USE_CACHE_TIMEOUT`.
 - `getLegalConsentVersion` is request-scoped (`React.cache`), not `"use cache"`.
 - Public layout slots such as navigation, consent, and analytics are wrapped in `<Suspense>`.
 - CMS mutation flows invalidate the affected public cache tags through `lib/public/server/revalidation.ts`.
@@ -213,6 +213,7 @@ Current role matrix:
 
 - `users.*`, `auditLogs.*`: `ADMIN`
 - `questionnaires.*`: `ADMIN`, `EDITOR`; responses, in-progress drafts, CSV exports and results: `ADMIN`
+- `questionnaireReports.*`: `ADMIN`, `EDITOR` (figure previews expose percentages only, never counts)
 - `issues.*`, `articles.*`, `categories.*`, `authors.*`, `courses.*`, `lessons.*`, `maps.*`, `pages.*`, `navigation.*`, `media.*`: `ADMIN`, `EDITOR`
 
 ## Media Flow
@@ -264,7 +265,8 @@ Editorial image semantics:
 - `Issue.homeVariant` stores the visual variant for the issue across dossier blocks and issue archive cards (`black`, `red`, or `default`).
 - `Issue.homeBlocks` is a validated JSON array. Narrative blocks store article assignment and featured placement; resource blocks store their referenced resource ID; visual variant state belongs to the issue, not to individual blocks.
 - Blocks use only manually assigned articles. Empty blocks are allowed in CMS state and are skipped by the public renderer.
-- Supported block types are `opening`, `body`, `rupture`, `closing`, `course`, `map`, `questionnaireAnalysis`, `questionnaireInvite`, and `preview`.
+- Supported block types are `opening`, `body`, `rupture`, `closing`, `course`, `map`, `questionnaireInvite`, `questionnaireReport`, and `preview`.
+- `questionnaireReport` links the published analysis article of a closed questionnaire (title, lede, up to three key figures, reading time). It renders nothing until the report is published. The retired `questionnaireAnalysis` type is dropped when home blocks are parsed, so stored issues that still contain it keep loading and lose it on the next save.
 - `body` blocks can set `featuredPlacement` to `left` or `right`; `right` also makes the featured article last in that block's numbering order.
 - One article can be assigned to one home block only. The server schema rejects duplicate article assignments across blocks.
 - `opening`, `rupture`, and `closing` are single-article blocks.
@@ -290,6 +292,15 @@ Editorial image semantics:
 - `integer` / `decimal` fields can declare `alternatives` (non-numeric answers such as "Non lo so"). The answer is either a number or an alternative id; `0` stays a valid number. Alternatives count as `answered` but never satisfy numeric conditions, are excluded from numeric statistics and are reported as a separate distribution in the analysis, CSV, review and CMS.
 - New operators or rule locations must stay additive: stored definitions and cached public payloads are parsed with the current schema.
 
+## Questionnaire Reports (Analysis Articles)
+
+- `QuestionnaireReport` (`questionnaire_reports`, one per questionnaire, cascade delete) is the editorial analysis of a questionnaire: `title`, `titleStyled`, `lede`, `contentRich`, `keyFigures` (max 3, for the home block), `homeVariant`, `status` (`DRAFT`, `PUBLISHED`, `ARCHIVED`), `publishedAt`.
+- It can be published only when the questionnaire is `CLOSED`. The public page `/questionari/:slug/analisi` and the home teaser require report `PUBLISHED` and questionnaire `CLOSED`. CMS: `/cms/questionari/:id/analisi` (editor) and `/cms/questionari/:id/analisi/anteprima` (saved-version preview, also for drafts).
+- Charts live inside `contentRich` as atom nodes: `questionnaireFigure` (attrs = `QuestionnaireFigureSpec`, `lib/questionnaire-reports/figure-spec.ts`) and `keyFigure` (`{ value, label }`). The spec stores only the choice of field, chart and presentation (exclusions, highlights, neutral option, groups, labels); figure data is never stored. `lib/questionnaire-reports/chart-compatibility.ts` lists the charts allowed per field type.
+- Figure data is computed at render time from the responses (`service/figure-data.ts`, one builder per family: categories, diverging, grid, dumbbell, numeric, scatter, mirror, time), inside the cached public loader tagged with both the report tags and the questionnaire analysis tag. Figure DTOs carry percentages, medians and bins only: no counts, totals or base sizes reach the public payload (unit test enforced). Editors decide which charts are safe to publish for small samples; there is no automatic suppression in this path.
+- Excluding an option recomputes the base for single choice; multiple-choice percentages always use everyone who answered the question. `describeQuestionnaireFigureBase` suggests the base note from visibility rules ("Base: chi ha risposto …").
+- The CMS rich-text editor accepts `customBlocks` (extra TipTap nodes, toolbar items, node click handler); the report editor uses it for the chart picker with live preview (`questionnaireReports.previewFigure`). `PublicRichText` accepts `renderCustomBlock`, which splits the document into prose segments (max-w-3xl) and full-width figures.
+
 ## Questionnaire Drafts (In Progress)
 
 - `QuestionnaireDraft` (`questionnaire_drafts`) holds one row per anonymous responder (`anonymousTokenHash`, same HMAC of the responder cookie as responses) per questionnaire: sanitized answers, `answeredCount`/`totalCount`, `currentStepIndex`, `furthestStepIndex` (definition step index; `steps.length` = review), `startedAt`, `lastSeenAt`. A row exists only while the person has not submitted: `submit()` deletes it in the same transaction that creates the response. Every row is therefore "started, not (yet) submitted"; there is no inactivity threshold and no automatic pruning.
@@ -314,7 +325,7 @@ La stampa è una vista dell'uscita, non una risorsa editoriale separata. La pagi
 
 ### Scope
 
-Il numero cartaceo contiene per ora copertina, indice, gli articoli dei blocchi `opening`, `body`, `rupture`, `closing` (ognuno su una nuova pagina) le mappe (`map`) e le contro-formazioni (`course`), nell'ordine di `Issue.homeBlocks`, poi la quarta di copertina dal blocco `preview`. `questionnaireAnalysis` non va ancora in stampa.
+Il numero cartaceo contiene per ora copertina, indice, gli articoli dei blocchi `opening`, `body`, `rupture`, `closing` (ognuno su una nuova pagina) le mappe (`map`) e le contro-formazioni (`course`), nell'ordine di `Issue.homeBlocks`, poi la quarta di copertina dal blocco `preview`. `questionnaireInvite` e `questionnaireReport` non vanno in stampa.
 
 ### Pipeline
 

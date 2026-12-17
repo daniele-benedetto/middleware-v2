@@ -389,6 +389,23 @@ export type EnumQuestionnaireStatusWithAggregatesFilter<$PrismaModel = never> = 
   _max?: Prisma.NestedEnumQuestionnaireStatusFilter<$PrismaModel>
 }
 
+export type EnumQuestionnaireReportStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.QuestionnaireReportStatus | Prisma.EnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.QuestionnaireReportStatus[] | Prisma.ListEnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.QuestionnaireReportStatus[] | Prisma.ListEnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumQuestionnaireReportStatusFilter<$PrismaModel> | $Enums.QuestionnaireReportStatus
+}
+
+export type EnumQuestionnaireReportStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.QuestionnaireReportStatus | Prisma.EnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.QuestionnaireReportStatus[] | Prisma.ListEnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.QuestionnaireReportStatus[] | Prisma.ListEnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumQuestionnaireReportStatusWithAggregatesFilter<$PrismaModel> | $Enums.QuestionnaireReportStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumQuestionnaireReportStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumQuestionnaireReportStatusFilter<$PrismaModel>
+}
+
 export type EnumUserRoleNullableFilter<$PrismaModel = never> = {
   equals?: $Enums.UserRole | Prisma.EnumUserRoleFieldRefInput<$PrismaModel> | null
   in?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel> | null
@@ -755,6 +772,23 @@ export type NestedEnumQuestionnaireStatusWithAggregatesFilter<$PrismaModel = nev
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumQuestionnaireStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumQuestionnaireStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumQuestionnaireReportStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.QuestionnaireReportStatus | Prisma.EnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.QuestionnaireReportStatus[] | Prisma.ListEnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.QuestionnaireReportStatus[] | Prisma.ListEnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumQuestionnaireReportStatusFilter<$PrismaModel> | $Enums.QuestionnaireReportStatus
+}
+
+export type NestedEnumQuestionnaireReportStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.QuestionnaireReportStatus | Prisma.EnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.QuestionnaireReportStatus[] | Prisma.ListEnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.QuestionnaireReportStatus[] | Prisma.ListEnumQuestionnaireReportStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumQuestionnaireReportStatusWithAggregatesFilter<$PrismaModel> | $Enums.QuestionnaireReportStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumQuestionnaireReportStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumQuestionnaireReportStatusFilter<$PrismaModel>
 }
 
 export type NestedEnumUserRoleNullableFilter<$PrismaModel = never> = {

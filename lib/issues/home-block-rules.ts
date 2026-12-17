@@ -4,8 +4,8 @@ import type {
   IssueHomeCourseBlock,
   IssueHomeMapBlock,
   IssueHomePreviewBlock,
-  IssueHomeQuestionnaireAnalysisBlock,
   IssueHomeQuestionnaireInviteBlock,
+  IssueHomeQuestionnaireReportBlock,
   IssueHomeArticlePrintSettings,
 } from "@/lib/server/modules/issues/schema";
 
@@ -13,8 +13,8 @@ export function isArticleHomeBlock(block: IssueHomeBlock): block is IssueHomeArt
   return (
     block.type !== "course" &&
     block.type !== "map" &&
-    block.type !== "questionnaireAnalysis" &&
     block.type !== "questionnaireInvite" &&
+    block.type !== "questionnaireReport" &&
     block.type !== "preview"
   );
 }
@@ -94,16 +94,16 @@ export function createEmptyMapHomeBlock(id = `map-${Date.now().toString(36)}`): 
   return { id, type: "map", mapId: null };
 }
 
-export function createEmptyQuestionnaireAnalysisHomeBlock(
-  id = `questionnaire-analysis-${Date.now().toString(36)}`,
-): IssueHomeQuestionnaireAnalysisBlock {
-  return { id, type: "questionnaireAnalysis", questionnaireId: null };
-}
-
 export function createEmptyQuestionnaireInviteHomeBlock(
   id = `questionnaire-invite-${Date.now().toString(36)}`,
 ): IssueHomeQuestionnaireInviteBlock {
   return { id, type: "questionnaireInvite", questionnaireId: null };
+}
+
+export function createEmptyQuestionnaireReportHomeBlock(
+  id = `questionnaire-report-${Date.now().toString(36)}`,
+): IssueHomeQuestionnaireReportBlock {
+  return { id, type: "questionnaireReport", questionnaireId: null };
 }
 
 export function createEmptyPreviewHomeBlock(

@@ -41,6 +41,8 @@ export const cmsCrudRoutes = {
     create: "/cms/questionari/new",
     edit: (id: string) => `/cms/questionari/${id}/edit`,
     responses: (id: string) => `/cms/questionari/${id}/risposte`,
+    report: (id: string) => `/cms/questionari/${id}/analisi`,
+    reportPreview: (id: string) => `/cms/questionari/${id}/analisi/anteprima`,
   },
   users: {
     create: "/cms/users/new",

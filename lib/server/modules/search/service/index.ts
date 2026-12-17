@@ -238,8 +238,8 @@ export async function rebuildGlobalSearchProjection(sourceFingerprint?: string) 
               block.type !== "opening" &&
               block.type !== "course" &&
               block.type !== "map" &&
-              block.type !== "questionnaireAnalysis" &&
               block.type !== "questionnaireInvite" &&
+              block.type !== "questionnaireReport" &&
               block.type !== "preview",
           )
           .flatMap((block) => ("articleIds" in block ? block.articleIds : [])),
@@ -317,7 +317,6 @@ export async function rebuildGlobalSearchProjection(sourceFingerprint?: string) 
   }
 
   const mapById = new Map(maps.map((map) => [map.id, map]));
-  const questionnaireById = new Map(questionnaires.map((item) => [item.id, item]));
   for (const issue of publicIssues) {
     for (const block of publicBlocks(issue.homeBlocks)) {
       const href = `/uscite/${issue.slug}#issue-block-${block.id}`;
@@ -338,26 +337,6 @@ export async function rebuildGlobalSearchProjection(sourceFingerprint?: string) 
             href,
             publishedAt: issue.publishedAt,
             context: issueNumberLabel(issue.id),
-            meta: [],
-          });
-      }
-      if (block.type === "questionnaireAnalysis" && block.questionnaireId) {
-        const questionnaire = questionnaireById.get(block.questionnaireId);
-        if (questionnaire?.status === "CLOSED")
-          documents.push({
-            id: documentId("questionnaire", questionnaire.id, href),
-            sourceType: "questionnaire",
-            sourceId: questionnaire.id,
-            title: questionnaire.title,
-            body: [
-              richText(questionnaire.descriptionRich),
-              questionnaireSearchText(questionnaire.definition),
-            ]
-              .filter(Boolean)
-              .join(" "),
-            href,
-            publishedAt: issue.publishedAt,
-            context: searchContext.questionnaireResults(issuePosition(issue.id)),
             meta: [],
           });
       }

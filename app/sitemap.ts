@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     issues,
     courses,
     lessons,
+    questionnaireReports,
     staticPages,
   } = await getPublicSitemapData();
 
@@ -40,6 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...articles,
     ...courses,
     ...lessons,
+    ...questionnaireReports,
     ...staticPages,
   ]);
 }

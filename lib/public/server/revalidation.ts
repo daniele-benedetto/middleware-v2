@@ -15,6 +15,10 @@ import {
   getPublicQuestionnaireInviteCacheTag,
   PUBLIC_QUESTIONNAIRE_PAGE_CACHE_TAG,
 } from "@/lib/public/server/questionnaire-page";
+import {
+  getPublicQuestionnaireReportCacheTag,
+  PUBLIC_QUESTIONNAIRE_REPORT_CACHE_TAG,
+} from "@/lib/public/server/questionnaire-report-page";
 import { PUBLIC_SITEMAP_CACHE_TAG } from "@/lib/public/server/sitemap";
 import { PUBLIC_MEDIA_CACHE_TAG } from "@/lib/server/modules/media/service/public";
 
@@ -71,6 +75,14 @@ export function revalidatePublicQuestionnaireInviteContent(questionnaireId?: str
   if (questionnaireId) {
     revalidatePublicTag(getPublicQuestionnaireInviteCacheTag(questionnaireId));
   }
+}
+
+export function revalidatePublicQuestionnaireReportContent(questionnaireId: string) {
+  revalidatePublicTag(PUBLIC_HOME_CACHE_TAG);
+  revalidatePublicTag(PUBLIC_ISSUE_PAGE_CACHE_TAG);
+  revalidatePublicTag(PUBLIC_SITEMAP_CACHE_TAG);
+  revalidatePublicTag(PUBLIC_QUESTIONNAIRE_REPORT_CACHE_TAG);
+  revalidatePublicTag(getPublicQuestionnaireReportCacheTag(questionnaireId));
 }
 
 export function revalidatePublicPageContent() {

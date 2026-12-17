@@ -1,6 +1,6 @@
 "use client";
 
-import { Mark, mergeAttributes, Node } from "@tiptap/core";
+import { Mark, mergeAttributes, Node, type AnyExtension } from "@tiptap/core";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
@@ -22,7 +22,7 @@ import {
   Undo2,
 } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -48,7 +48,21 @@ import { cn } from "@/lib/utils";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { ReactNode } from "react";
 
+export type CmsRichTextToolbarItem = {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  onClick: (editor: Editor) => void;
+};
+
+export type CmsRichTextCustomBlocks = {
+  extensions: AnyExtension[];
+  toolbarItems: CmsRichTextToolbarItem[];
+  onNodeClick?: (editor: Editor, node: ProseMirrorNode, pos: number) => boolean;
+};
+
 type CmsRichTextEditorProps = {
+  customBlocks?: CmsRichTextCustomBlocks;
   value?: unknown;
   onChange?: (value: unknown) => void;
   disabled?: boolean;
@@ -259,6 +273,10 @@ const proseBaseClasses = cn(
   "[&_em]:italic",
   "[&_.cms-note-reference]:inline-flex [&_.cms-note-reference]:cursor-pointer [&_.cms-note-reference]:align-super [&_.cms-note-reference]:text-[11px] [&_.cms-note-reference]:font-bold [&_.cms-note-reference]:text-accent [&_.cms-note-reference]:outline-none",
   "[&_.cms-note-reference]:before:content-['['attr(data-note-number)']']",
+  "[&_[data-cms-block]]:my-4 [&_[data-cms-block]]:cursor-pointer [&_[data-cms-block]]:border [&_[data-cms-block]]:border-dashed [&_[data-cms-block]]:border-foreground [&_[data-cms-block]]:bg-background [&_[data-cms-block]]:px-4 [&_[data-cms-block]]:py-3 [&_[data-cms-block]]:font-ui [&_[data-cms-block]]:text-[13px]",
+  "[&_[data-cms-block].ProseMirror-selectednode]:border-solid [&_[data-cms-block].ProseMirror-selectednode]:border-accent",
+  "[&_[data-cms-block-kicker]]:block [&_[data-cms-block-kicker]]:text-[10px] [&_[data-cms-block-kicker]]:font-bold [&_[data-cms-block-kicker]]:uppercase [&_[data-cms-block-kicker]]:tracking-[0.08em] [&_[data-cms-block-kicker]]:text-accent",
+  "[&_[data-cms-block-title]]:block [&_[data-cms-block-title]]:font-bold",
 );
 
 function buildExtensions({
@@ -304,6 +322,7 @@ export function CmsRichTextEditor({
   allowImages = true,
   allowCodeBlock = true,
   allowLinks = true,
+  customBlocks,
 }: CmsRichTextEditorProps) {
   const text = i18n.cms.richText;
   const proseClasses = cn(proseBaseClasses, fullHeight ? "min-h-full" : "min-h-40");
@@ -314,16 +333,20 @@ export function CmsRichTextEditor({
   const [noteSelection, setNoteSelection] = useState<NoteSelection | null>(null);
   const [noteInsertPos, setNoteInsertPos] = useState<number | null>(null);
   const [noteContent, setNoteContent] = useState<unknown>(emptyDoc);
+  const editorRef = useRef<Editor | null>(null);
 
   const editor = useEditor({
-    extensions: buildExtensions({
-      enableNotes,
-      allowHeadings,
-      allowBlockquote,
-      allowImages,
-      allowCodeBlock,
-      allowLinks,
-    }),
+    extensions: [
+      ...buildExtensions({
+        enableNotes,
+        allowHeadings,
+        allowBlockquote,
+        allowImages,
+        allowCodeBlock,
+        allowLinks,
+      }),
+      ...(customBlocks?.extensions ?? []),
+    ],
     content: (value ?? emptyDoc) as never,
     editable: !disabled,
     immediatelyRender: false,
@@ -333,6 +356,11 @@ export function CmsRichTextEditor({
         "aria-label": ariaLabel ?? text.defaultAriaLabel,
       },
       handleClickOn: (_view, pos, node) => {
+        const currentEditor = editorRef.current;
+        if (!disabled && currentEditor && customBlocks?.onNodeClick?.(currentEditor, node, pos)) {
+          return true;
+        }
+
         if (allowImages && !disabled && node.type.name === "image") {
           const image = getImageSelection(node, pos);
 
@@ -363,6 +391,7 @@ export function CmsRichTextEditor({
       onChange?.(nextEditor.getJSON());
     },
     onCreate: ({ editor: nextEditor }) => {
+      editorRef.current = nextEditor;
       syncNoteReferenceNumbers(nextEditor);
     },
   });
@@ -392,6 +421,7 @@ export function CmsRichTextEditor({
         allowBlockquote={allowBlockquote}
         allowImages={allowImages}
         allowLinks={allowLinks}
+        customItems={customBlocks?.toolbarItems ?? []}
       />
       <EditorContent
         editor={editor}
@@ -553,7 +583,9 @@ function CmsRichTextToolbar({
   allowBlockquote,
   allowImages,
   allowLinks,
+  customItems,
 }: {
+  customItems: CmsRichTextToolbarItem[];
   editor: Editor | null;
   disabled?: boolean;
   onOpenImagePicker: () => void;
@@ -689,6 +721,19 @@ function CmsRichTextToolbar({
           <MessageSquareQuote className="h-3.5 w-3.5" />
         </ToolbarButton>
       ) : null}
+
+      {customItems.map((item) => (
+        <ToolbarButton
+          key={item.id}
+          label={item.label}
+          onClick={() => {
+            if (editor) item.onClick(editor);
+          }}
+          disabled={isDisabled}
+        >
+          {item.icon}
+        </ToolbarButton>
+      ))}
 
       <ToolbarSeparator />
 

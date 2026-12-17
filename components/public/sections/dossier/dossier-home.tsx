@@ -14,7 +14,7 @@ import { PreviewHomeBlock } from "@/components/public/sections/dossier/preview-h
 import { UnpaginatedArticleRow } from "@/components/public/sections/dossier/unpaginated-article-row";
 import { CourseHomeBlock } from "@/components/public/sections/formazione/course-home-block";
 import { MapHomeBlock } from "@/components/public/sections/maps/map-home-block";
-import { QuestionnaireAnalysisHomeBlock } from "@/components/public/sections/questionnaires/questionnaire-analysis-home-block";
+import { QuestionnaireReportHomeBlock } from "@/components/public/sections/questionnaire-report/questionnaire-report-home-block";
 import { QuestionnaireInviteHomeBlock } from "@/components/public/sections/questionnaires/questionnaire-invite-home-block";
 import { getIssueBlockAnchorId } from "@/lib/issues/block-anchor";
 import { buildIssueNumberMap, formatIssueNumber } from "@/lib/public/format/issue";
@@ -73,15 +73,6 @@ function getBlockIndexItems(
       ];
     case "map":
       return [{ id: getBlockAnchorId(block), label: block.map.title, icon: "map", type: "map" }];
-    case "questionnaireAnalysis":
-      return [
-        {
-          id: getBlockAnchorId(block),
-          label: block.questionnaireAnalysis.title,
-          icon: "questionnaireAnalysis",
-          type: "questionnaireResults",
-        },
-      ];
     case "questionnaireInvite":
       return [
         {
@@ -89,6 +80,15 @@ function getBlockIndexItems(
           label: block.questionnaireInvite.title,
           icon: "questionnaireInvite",
           type: "questionnaire",
+        },
+      ];
+    case "questionnaireReport":
+      return [
+        {
+          id: getBlockAnchorId(block),
+          label: block.questionnaireReport.title,
+          icon: "questionnaireReport",
+          type: "questionnaireResults",
         },
       ];
     case "preview":
@@ -152,10 +152,16 @@ function renderBlock(
       return <CourseHomeBlock key={block.id} block={block} startNumber={1} />;
     case "map":
       return <MapHomeBlock key={block.id} block={block} />;
-    case "questionnaireAnalysis":
-      return <QuestionnaireAnalysisHomeBlock key={block.id} block={block} />;
     case "questionnaireInvite":
       return <QuestionnaireInviteHomeBlock key={block.id} block={block} />;
+    case "questionnaireReport":
+      return (
+        <QuestionnaireReportHomeBlock
+          key={block.id}
+          blockId={block.id}
+          report={block.questionnaireReport}
+        />
+      );
     case "preview":
       return (
         <PreviewHomeBlock
@@ -222,8 +228,8 @@ export function DossierHome({ hero, issue, publishedIssues }: DossierHomeProps) 
     (block): block is NarrativeHomeBlock =>
       block.type !== "course" &&
       block.type !== "map" &&
-      block.type !== "questionnaireAnalysis" &&
       block.type !== "questionnaireInvite" &&
+      block.type !== "questionnaireReport" &&
       block.type !== "preview",
   );
   const unpaginatedArticles = getUnpaginatedArticles(issue, articleBlocks);
@@ -247,8 +253,8 @@ export function DossierHome({ hero, issue, publishedIssues }: DossierHomeProps) 
     if (
       block.type !== "map" &&
       block.type !== "course" &&
-      block.type !== "questionnaireAnalysis" &&
       block.type !== "questionnaireInvite" &&
+      block.type !== "questionnaireReport" &&
       block.type !== "preview"
     ) {
       addArticles(getIssueBlockNumberingArticles(block));

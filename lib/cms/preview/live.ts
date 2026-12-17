@@ -16,8 +16,8 @@ import type {
 } from "@/lib/server/modules/issues/schema";
 import type { PublicLessonDetailDto } from "@/lib/server/modules/lessons/dto/public";
 import type { PublicMapDetailDto } from "@/lib/server/modules/maps/dto/public";
+import type { PublicQuestionnaireReportTeaserDto } from "@/lib/server/modules/questionnaire-reports/dto/public";
 import type { PublicQuestionnaireInviteDto } from "@/lib/server/modules/questionnaires/dto/invite";
-import type { PublicQuestionnaireAnalysisDto } from "@/lib/server/modules/questionnaires/dto/public";
 
 type LivePreviewResource = "article" | "issue" | "course" | "lesson";
 
@@ -110,8 +110,8 @@ export type IssueLivePreviewInput = {
   articles: PublicIssueArticleSummaryDto[];
   courses?: PublicCourseDetailDto[];
   maps?: PublicMapDetailDto[];
-  questionnaireAnalyses?: PublicQuestionnaireAnalysisDto[];
   questionnaireInvites?: PublicQuestionnaireInviteDto[];
+  questionnaireReports?: PublicQuestionnaireReportTeaserDto[];
   publishedIssues?: PublicIssueListItem[];
   statusLabel: string;
   publicAvailable: boolean;
@@ -228,8 +228,8 @@ export function toIssueLivePreviewSnapshot(input: IssueLivePreviewInput): IssueL
     articles: input.articles,
     courses: input.courses ?? [],
     maps: input.maps ?? [],
-    questionnaireAnalyses: input.questionnaireAnalyses ?? [],
     questionnaireInvites: input.questionnaireInvites ?? [],
+    questionnaireReports: input.questionnaireReports ?? [],
     previewIssues: [],
   };
 

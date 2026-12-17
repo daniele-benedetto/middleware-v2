@@ -13,6 +13,7 @@ import { mediaRouter } from "@/lib/server/trpc/routers/media";
 import { navigationRouter } from "@/lib/server/trpc/routers/navigation";
 import { pagesRouter } from "@/lib/server/trpc/routers/pages";
 import { publicRouter } from "@/lib/server/trpc/routers/public";
+import { questionnaireReportsRouter } from "@/lib/server/trpc/routers/questionnaire-reports";
 import { questionnairesRouter } from "@/lib/server/trpc/routers/questionnaires";
 import { usersRouter } from "@/lib/server/trpc/routers/users";
 
@@ -28,6 +29,7 @@ export const appRouter = router({
   maps: mapsRouter,
   pages: pagesRouter,
   questionnaires: questionnairesRouter,
+  questionnaireReports: questionnaireReportsRouter,
   media: mediaRouter,
   navigation: navigationRouter,
   public: publicRouter,

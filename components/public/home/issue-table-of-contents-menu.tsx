@@ -31,7 +31,7 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 const blockIcons = {
   course: GraduationCap,
   map: Map,
-  questionnaireAnalysis: ChartBar,
+  questionnaireReport: ChartBar,
   questionnaireInvite: ClipboardList,
   preview: Newspaper,
 } as const;

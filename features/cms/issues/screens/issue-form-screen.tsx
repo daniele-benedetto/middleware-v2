@@ -74,11 +74,11 @@ type IssueUpdatePayload = {
   data: UpdateIssueInput;
 };
 
-function getQuestionnaireAnalysisIds(blocks: IssueHomeBlocks) {
+function getQuestionnaireReportIds(blocks: IssueHomeBlocks) {
   return [
     ...new Set(
       blocks.flatMap((block) =>
-        block.type === "questionnaireAnalysis" && block.questionnaireId
+        block.type === "questionnaireReport" && block.questionnaireId
           ? [block.questionnaireId]
           : [],
       ),
@@ -341,46 +341,15 @@ function IssueFormContent({
     },
   });
   const questionnaireItems = questionnairesQuery.data?.items;
-  const questionnaireAnalysisIds = useMemo(
-    () => getQuestionnaireAnalysisIds(homeBlocks),
-    [homeBlocks],
-  );
-  const questionnaireAnalysesQuery = trpc.questionnaires.getClosedAnalysesByIds.useQuery(
-    { ids: questionnaireAnalysisIds },
-    { enabled: questionnaireAnalysisIds.length > 0 },
-  );
-  const questionnaireOptions = useMemo(() => {
-    const options = new Map<string, { id: string; title: string; responseCount?: number }>();
-    for (const questionnaire of questionnaireItems ?? []) {
-      options.set(questionnaire.id, {
+  const questionnaireOptions = useMemo(
+    () =>
+      (questionnaireItems ?? []).map((questionnaire) => ({
         id: questionnaire.id,
         title: questionnaire.title,
         responseCount: questionnaire.responseCount,
-      });
-    }
-    for (const analysis of questionnaireAnalysesQuery.data ?? []) {
-      options.set(analysis.id, {
-        id: analysis.id,
-        title: analysis.title,
-      });
-    }
-    return [...options.values()];
-  }, [questionnaireAnalysesQuery.data, questionnaireItems]);
-  const questionnaireAnalysisAvailability = useMemo(() => {
-    const availability: Record<string, "loading" | "available" | "unavailable"> = {};
-    for (const id of questionnaireAnalysisIds) {
-      availability[id] = questionnaireAnalysesQuery.isPending
-        ? "loading"
-        : questionnaireAnalysesQuery.data?.some((analysis) => analysis.id === id)
-          ? "available"
-          : "unavailable";
-    }
-    return availability;
-  }, [
-    questionnaireAnalysesQuery.data,
-    questionnaireAnalysesQuery.isPending,
-    questionnaireAnalysisIds,
-  ]);
+      })),
+    [questionnaireItems],
+  );
   const [openQuestionnaireSearch, setOpenQuestionnaireSearch] = useState("");
   const deferredOpenQuestionnaireSearch = useDeferredValue(openQuestionnaireSearch);
   const openQuestionnairesQuery = trpc.questionnaires.list.useQuery({
@@ -420,6 +389,22 @@ function IssueFormContent({
     }
     return availability;
   }, [questionnaireInviteIds, questionnaireInvitesQuery.data, questionnaireInvitesQuery.isPending]);
+  const questionnaireReportIds = useMemo(() => getQuestionnaireReportIds(homeBlocks), [homeBlocks]);
+  const questionnaireReportsQuery = trpc.questionnaireReports.getPublishedTeasers.useQuery(
+    { questionnaireIds: questionnaireReportIds },
+    { enabled: questionnaireReportIds.length > 0 },
+  );
+  const questionnaireReportAvailability = useMemo(() => {
+    const availability: Record<string, "loading" | "available" | "unavailable"> = {};
+    for (const id of questionnaireReportIds) {
+      availability[id] = questionnaireReportsQuery.isPending
+        ? "loading"
+        : questionnaireReportsQuery.data?.some((report) => report.questionnaireId === id)
+          ? "available"
+          : "unavailable";
+    }
+    return availability;
+  }, [questionnaireReportIds, questionnaireReportsQuery.data, questionnaireReportsQuery.isPending]);
   const previewIssuesQuery = trpc.issues.list.useQuery({
     page: 1,
     pageSize: 100,
@@ -577,8 +562,8 @@ function IssueFormContent({
           homeBlocks: homeBlocks.length > 0 ? homeBlocks : null,
           homeVariant,
           articles: previewArticles,
-          questionnaireAnalyses: questionnaireAnalysesQuery.data ?? [],
           questionnaireInvites: questionnaireInvitesQuery.data ?? [],
+          questionnaireReports: questionnaireReportsQuery.data ?? [],
           statusLabel,
           publicAvailable: Boolean(issue?.isActive && issue.publishedAt),
         }),
@@ -609,8 +594,8 @@ function IssueFormContent({
     previewOpenCount,
     previewArticles,
     previewSessionId,
-    questionnaireAnalysesQuery.data,
     questionnaireInvitesQuery.data,
+    questionnaireReportsQuery.data,
     publishedAt,
     resolvedSlug,
     title,
@@ -750,10 +735,10 @@ function IssueFormContent({
               maps={maps}
               questionnaires={questionnaireOptions}
               onQuestionnaireSearchChange={setQuestionnaireSearch}
-              questionnaireAnalysisAvailability={questionnaireAnalysisAvailability}
               openQuestionnaires={openQuestionnaireOptions}
               onOpenQuestionnaireSearchChange={setOpenQuestionnaireSearch}
               questionnaireInviteAvailability={questionnaireInviteAvailability}
+              questionnaireReportAvailability={questionnaireReportAvailability}
               previewIssues={previewIssues}
               disabled={isBusy}
               showIssueNumberInPrint={showIssueNumber}

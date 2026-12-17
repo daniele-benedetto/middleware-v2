@@ -93,6 +93,11 @@ export type Page = Prisma.PageModel
  */
 export type Questionnaire = Prisma.QuestionnaireModel
 /**
+ * Model QuestionnaireReport
+ * 
+ */
+export type QuestionnaireReport = Prisma.QuestionnaireReportModel
+/**
  * Model QuestionnaireResponse
  * 
  */

@@ -217,6 +217,29 @@ describe("home view model", () => {
     expect(resolveIssueHomeBlocks(issue([], homeBlocks))).toEqual([]);
   });
 
+  it("resolves report blocks only when the report teaser is published", () => {
+    const questionnaireId = crypto.randomUUID();
+    const teaser = {
+      id: crypto.randomUUID(),
+      questionnaireId,
+      title: "Che cosa ci avete detto",
+      titleStyled: null,
+      lede: null,
+      href: "/questionari/lavoro/analisi",
+      readingMinutes: 4,
+      homeVariant: "black" as const,
+      keyFigures: [],
+    };
+    const homeBlocks: PublicCurrentIssueDetail["homeBlocks"] = [
+      { id: "risultati", type: "questionnaireReport", questionnaireId },
+    ];
+
+    expect(
+      resolveIssueHomeBlocks({ ...issue([], homeBlocks), questionnaireReports: [teaser] }),
+    ).toEqual([{ id: "risultati", type: "questionnaireReport", questionnaireReport: teaser }]);
+    expect(resolveIssueHomeBlocks(issue([], homeBlocks))).toEqual([]);
+  });
+
   it("never turns an invite block into an analysis block once the questionnaire closes", () => {
     const questionnaireId = crypto.randomUUID();
     const closedIssue = {

@@ -9,8 +9,15 @@ const publicIssuesRepositoryMock = vi.hoisted(() => ({
 const publicCoursesServiceMock = vi.hoisted(() => ({ getByIds: vi.fn().mockResolvedValue([]) }));
 const publicMapsServiceMock = vi.hoisted(() => ({ getByIds: vi.fn().mockResolvedValue([]) }));
 const publicQuestionnairesServiceMock = vi.hoisted(() => ({
-  getClosedAnalysesByIds: vi.fn().mockResolvedValue([]),
   getOpenInvitesByIds: vi.fn().mockResolvedValue([]),
+}));
+
+const publicQuestionnaireReportsServiceMock = vi.hoisted(() => ({
+  getPublishedTeasersByQuestionnaireIds: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("@/lib/server/modules/questionnaire-reports/service/public", () => ({
+  publicQuestionnaireReportsService: publicQuestionnaireReportsServiceMock,
 }));
 
 vi.mock("@/lib/server/modules/issues/repository/public", () => ({
@@ -164,9 +171,45 @@ describe("publicIssuesService", () => {
     expect(publicQuestionnairesServiceMock.getOpenInvitesByIds).toHaveBeenCalledWith([
       questionnaireId,
     ]);
-    expect(publicQuestionnairesServiceMock.getClosedAnalysesByIds).toHaveBeenCalledWith([
-      closedQuestionnaireId,
-    ]);
     expect(result.questionnaireInvites).toEqual([invite]);
+    expect(result.homeBlocks?.map((block) => block.id)).toEqual([
+      "invito",
+      "invito-bis",
+      "invito-vuoto",
+    ]);
+  });
+
+  it("loads published report teasers only for questionnaire report blocks", async () => {
+    const questionnaireId = crypto.randomUUID();
+    const teaser = {
+      id: crypto.randomUUID(),
+      questionnaireId,
+      title: "Che cosa ci avete detto",
+      titleStyled: null,
+      lede: null,
+      href: "/questionari/lavoro/analisi",
+      readingMinutes: 4,
+      homeVariant: "black",
+      keyFigures: [],
+    };
+    publicIssuesRepositoryMock.getCurrent.mockResolvedValue(
+      createIssueRecord({
+        homeBlocks: [
+          { id: "risultati", type: "questionnaireReport", questionnaireId },
+          { id: "risultati-vuoto", type: "questionnaireReport", questionnaireId: null },
+        ],
+        articles: [],
+      }),
+    );
+    publicQuestionnaireReportsServiceMock.getPublishedTeasersByQuestionnaireIds.mockResolvedValue([
+      teaser,
+    ]);
+
+    const result = await publicIssuesService.getCurrent();
+
+    expect(
+      publicQuestionnaireReportsServiceMock.getPublishedTeasersByQuestionnaireIds,
+    ).toHaveBeenCalledWith([questionnaireId]);
+    expect(result.questionnaireReports).toEqual([teaser]);
   });
 });

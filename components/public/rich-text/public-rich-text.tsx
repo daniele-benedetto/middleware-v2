@@ -28,10 +28,14 @@ type RichTextNode = {
   content?: unknown;
 };
 
+export type PublicRichTextCustomBlock = { type: string; attrs: unknown };
+
 type PublicRichTextProps = {
   value: unknown;
   className?: string;
   dropCap?: boolean;
+  renderCustomBlock?: (block: PublicRichTextCustomBlock, key: string) => ReactNode | undefined;
+  textClassName?: string;
 };
 
 type PublicRichTextInlineProps = {
@@ -412,25 +416,110 @@ function renderNotes(entries: NoteEntry[], context: RenderContext): ReactNode {
   );
 }
 
-export function PublicRichText({ value, className, dropCap = false }: PublicRichTextProps) {
+const proseClassName =
+  "min-w-0 space-y-6 break-words [overflow-wrap:anywhere] [&_a]:break-words [&_a]:underline [&_blockquote]:my-9 [&_blockquote_p]:text-[clamp(18px,1.5vw,22px)] [&_blockquote_p]:leading-[1.45] [&_code]:break-words [&_code]:bg-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-ui [&_code]:[overflow-wrap:anywhere] [&_figure]:my-10 [&_h2]:mt-12 [&_h2+*]:mt-4 [&_h3]:mt-9 [&_h3+*]:mt-3 [&_li]:my-2 [&_ol]:my-6 [&_strong]:font-bold [&_ul]:my-6";
+
+type RichTextSegment =
+  | { kind: "text"; nodes: Array<{ node: RichTextNode; index: number }> }
+  | { kind: "custom"; content: ReactNode };
+
+function toCustomBlock(node: RichTextNode): PublicRichTextCustomBlock | null {
+  return typeof node.type === "string" && !isPublicRichTextNodeType(node.type)
+    ? { type: node.type, attrs: node.attrs }
+    : null;
+}
+
+function splitRichTextSegments(
+  nodes: RichTextNode[],
+  renderCustomBlock: NonNullable<PublicRichTextProps["renderCustomBlock"]>,
+): RichTextSegment[] {
+  const segments: RichTextSegment[] = [];
+  nodes.forEach((node, index) => {
+    const block = toCustomBlock(node);
+    const content = block ? renderCustomBlock(block, `custom-${index}`) : undefined;
+    if (content !== undefined) {
+      segments.push({ kind: "custom", content });
+      return;
+    }
+    const last = segments.at(-1);
+    if (last?.kind === "text") last.nodes.push({ node, index });
+    else segments.push({ kind: "text", nodes: [{ node, index }] });
+  });
+  return segments;
+}
+
+function SegmentedPublicRichText({
+  root,
+  className,
+  textClassName,
+  dropCap,
+  renderCustomBlock,
+}: {
+  root: RichTextNode;
+  className?: string;
+  textClassName?: string;
+  dropCap: boolean;
+  renderCustomBlock: NonNullable<PublicRichTextProps["renderCustomBlock"]>;
+}) {
+  const noteEntries: NoteEntry[] = [];
+  const noteNumbers = new WeakMap<RichTextNode, number>();
+  collectNotes(root, noteEntries, noteNumbers);
+  const context: RenderContext = { noteNumbers, renderNoteReferences: true };
+  const segments = splitRichTextSegments(getNodeContent(root), renderCustomBlock);
+  const textClasses = cn(publicTypography.editorialBody, proseClassName, textClassName);
+
+  return (
+    <div className={cn("min-w-0", className)}>
+      {segments.map((segment, segmentIndex) =>
+        segment.kind === "custom" ? (
+          <Fragment key={`segment-${segmentIndex}`}>{segment.content}</Fragment>
+        ) : (
+          <div key={`segment-${segmentIndex}`} className={textClasses}>
+            {segment.nodes.map(({ node, index }) =>
+              renderTopLevelNode(node, index, context, dropCap),
+            )}
+          </div>
+        ),
+      )}
+      {noteEntries.length > 0 ? (
+        <div className={textClasses}>{renderNotes(noteEntries, context)}</div>
+      ) : null}
+    </div>
+  );
+}
+
+export function PublicRichText({
+  value,
+  className,
+  dropCap = false,
+  renderCustomBlock,
+  textClassName,
+}: PublicRichTextProps) {
   if (!value || typeof value !== "object") {
     return null;
   }
 
   const root = value as RichTextNode;
+
+  if (renderCustomBlock) {
+    return (
+      <SegmentedPublicRichText
+        root={root}
+        className={className}
+        textClassName={textClassName}
+        dropCap={dropCap}
+        renderCustomBlock={renderCustomBlock}
+      />
+    );
+  }
+
   const noteEntries: NoteEntry[] = [];
   const noteNumbers = new WeakMap<RichTextNode, number>();
   collectNotes(root, noteEntries, noteNumbers);
   const context: RenderContext = { noteNumbers, renderNoteReferences: true };
 
   return (
-    <div
-      className={cn(
-        publicTypography.editorialBody,
-        "min-w-0 space-y-6 break-words [overflow-wrap:anywhere] [&_a]:break-words [&_a]:underline [&_blockquote]:my-9 [&_blockquote_p]:text-[clamp(18px,1.5vw,22px)] [&_blockquote_p]:leading-[1.45] [&_code]:break-words [&_code]:bg-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-ui [&_code]:[overflow-wrap:anywhere] [&_figure]:my-10 [&_h2]:mt-12 [&_h2+*]:mt-4 [&_h3]:mt-9 [&_h3+*]:mt-3 [&_li]:my-2 [&_ol]:my-6 [&_strong]:font-bold [&_ul]:my-6",
-        className,
-      )}
-    >
+    <div className={cn(publicTypography.editorialBody, proseClassName, className)}>
       {getNodeContent(root).map((node, index) => renderTopLevelNode(node, index, context, dropCap))}
       {renderNotes(noteEntries, context)}
     </div>

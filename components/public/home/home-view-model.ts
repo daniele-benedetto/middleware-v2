@@ -5,8 +5,8 @@ import type { PublicCurrentIssueDetail, PublicIssueListItem } from "@/lib/public
 import type { PublicCourseDetailDto } from "@/lib/server/modules/courses/dto/public";
 import type { PublicIssuePreviewDto } from "@/lib/server/modules/issues/dto/public";
 import type { PublicMapDetailDto } from "@/lib/server/modules/maps/dto/public";
+import type { PublicQuestionnaireReportTeaserDto } from "@/lib/server/modules/questionnaire-reports/dto/public";
 import type { PublicQuestionnaireInviteDto } from "@/lib/server/modules/questionnaires/dto/invite";
-import type { PublicQuestionnaireAnalysisDto } from "@/lib/server/modules/questionnaires/dto/public";
 
 export type HomeIssueArticle = PublicCurrentIssueDetail["articles"][number];
 
@@ -25,16 +25,16 @@ export type CourseHomeBlock = {
 };
 
 export type MapHomeBlock = { id: string; type: "map"; map: PublicMapDetailDto };
-export type QuestionnaireAnalysisHomeBlock = {
-  id: string;
-  type: "questionnaireAnalysis";
-  questionnaireAnalysis: PublicQuestionnaireAnalysisDto;
-};
-
 export type QuestionnaireInviteHomeBlock = {
   id: string;
   type: "questionnaireInvite";
   questionnaireInvite: PublicQuestionnaireInviteDto;
+};
+
+export type QuestionnaireReportHomeBlock = {
+  id: string;
+  type: "questionnaireReport";
+  questionnaireReport: PublicQuestionnaireReportTeaserDto;
 };
 
 export type PreviewHomeBlock = {
@@ -47,8 +47,8 @@ export type ResolvedHomeBlock =
   | NarrativeHomeBlock
   | CourseHomeBlock
   | MapHomeBlock
-  | QuestionnaireAnalysisHomeBlock
   | QuestionnaireInviteHomeBlock
+  | QuestionnaireReportHomeBlock
   | PreviewHomeBlock;
 
 export function sortHomeArticles(articles: HomeIssueArticle[]) {

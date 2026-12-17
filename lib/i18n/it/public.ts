@@ -99,8 +99,6 @@ export const publicIt = {
       searchContext: {
         issue: (positionFromOldest: number) =>
           `Numero ${String(positionFromOldest).padStart(2, "0")}`,
-        questionnaireResults: (positionFromOldest: number) =>
-          `Risultati nel numero ${String(positionFromOldest).padStart(2, "0")}`,
         course: (courseTitle: string) => `Contro-formazione: ${courseTitle}`,
         lessonCount: lessonCountLabel,
         openQuestionnaire: "Aperta, puoi partecipare",
@@ -111,7 +109,6 @@ export const publicIt = {
       closingLabel: "Chiusura",
       courseLabel: "Contro-formazione",
       mapLabel: "Mappa",
-      questionnaireAnalysisLabel: "Analisi",
       unpaginatedArticlesLabel: "Altri materiali",
     },
     sectionGrid: {
@@ -273,6 +270,7 @@ export const publicIt = {
     courseNotFound: "Contro-formazione non trovata",
     lessonNotFound: "Incontro non trovato",
     questionnaireNotFound: "Questionario non trovato",
+    questionnaireReportNotFound: "Analisi non trovata",
   },
   system: {
     notFoundCode: "404",
@@ -320,6 +318,15 @@ export const publicIt = {
     fallbackLede: "Un’inchiesta si fa con chi le cose le vive. Ci servono anche le tue risposte.",
     cta: "Partecipa al questionario",
     minutesLabel: (minutes: number) => `Circa ${minutes} minuti`,
+  },
+  questionnaireReport: {
+    results: "Risultati",
+    analysis: "Analisi",
+    readingMinutes: (minutes: number) => `${minutes} min di lettura`,
+    cta: "Leggi l’analisi",
+    source: (title: string) => `Questionario “${title}”`,
+    publishedLabel: "Pubblicata",
+    questionnaireLabel: "Questionario",
   },
   questionnaire: {
     skipToQuestionnaire: "Vai al questionario",
@@ -453,11 +460,6 @@ export const publicIt = {
     percentage: "Percentuale",
     value: "Valore",
     interval: "Intervallo",
-    sectionsNavAriaLabel: "Sezioni del questionario",
-    sectionFallbackTitle: (number: number) => `Sezione ${number}`,
-    sectionPosition: (number: string, total: string) => `Sezione ${number} di ${total}`,
-    sectionQuestionCount: (count: number) => `${count} ${count === 1 ? "domanda" : "domande"}`,
-    sectionResultsAnnouncement: (title: string) => `Risultati della sezione: ${title}`,
     answer: "Risposta",
     period: "Periodo",
     hour: "Ora",
@@ -468,9 +470,6 @@ export const publicIt = {
     conditionalOptionNote: "su chi poteva sceglierla",
     conditionalOptionSuppressedNote: "troppo poche persone potevano sceglierla",
     hiddenPercentage: "Dato non mostrato",
-    median: "Mediana",
-    middleHalf: (from: string, to: string) => `Metà delle risposte tra ${from} e ${to}`,
-    middleHalfLabel: "Metà centrale delle risposte",
     gridRow: "Voce",
     gridTableCaption: (label: string) => `Tabella dei risultati per voce: ${label}`,
     gridSuppressedRow: "Troppe poche risposte per questa voce.",
