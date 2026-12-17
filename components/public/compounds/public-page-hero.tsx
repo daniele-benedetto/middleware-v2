@@ -7,10 +7,13 @@ import { cn } from "@/lib/utils";
 import type { IssueTitleStyled } from "@/lib/server/modules/issues/schema";
 import type { CSSProperties, ReactNode } from "react";
 
+const BRAND_PICTOGRAM_SRC = "/brand/middleware-pictogram-red.png";
+
 type PublicPageHeroProps = {
   title: string;
   titleStyled?: IssueTitleStyled | null;
   backgroundCode?: string;
+  backgroundPictogramSrc?: string;
   description?: ReactNode;
   meta?: ReactNode;
   eyebrow?: ReactNode;
@@ -28,6 +31,7 @@ export function PublicPageHero({
   title,
   titleStyled,
   backgroundCode,
+  backgroundPictogramSrc,
   description,
   meta,
   eyebrow,
@@ -40,15 +44,16 @@ export function PublicPageHero({
   descriptionClassName = "text-body-text",
   backgroundCodeClassName,
 }: PublicPageHeroProps) {
-  const hasBrandBackground = backgroundCode === "MW";
+  const pictogramSrc =
+    backgroundPictogramSrc ?? (backgroundCode === "MW" ? BRAND_PICTOGRAM_SRC : null);
 
   const content = (
     <div className={`${publicContentClassName} relative ${containerClassName}`}>
-      {backgroundCode ? (
+      {backgroundCode || pictogramSrc ? (
         <div
           className={cn(
             "pointer-events-none absolute top-5 right-5 z-0 select-none",
-            hasBrandBackground
+            pictogramSrc
               ? "size-[clamp(108px,26vw,390px)]"
               : `${publicTypography.issueBackgroundNumber} text-accent/15 [-webkit-text-stroke:0.45px_rgba(0,0,0,0.25)]`,
             backgroundCodeClassName,
@@ -57,9 +62,9 @@ export function PublicPageHero({
           style={{ "--page-reveal-delay": "60ms" } as CSSProperties}
           aria-hidden
         >
-          {hasBrandBackground ? (
+          {pictogramSrc ? (
             <Image
-              src="/brand/middleware-pictogram-red.png"
+              src={pictogramSrc}
               alt=""
               width={390}
               height={390}

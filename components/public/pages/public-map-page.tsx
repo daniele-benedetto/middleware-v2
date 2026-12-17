@@ -79,7 +79,7 @@ export function PublicMapPage({ map }: { map: PublicMapDetailDto }) {
         title={map.title}
         titleStyled={map.titleStyled}
         titleTypographyClassName={getPageHeroTitleClassName(map.title)}
-        backgroundCode="MW"
+        backgroundPictogramSrc="/brand/middleware-icon-map-red.png"
         description={
           extractPlainText(map.descriptionRich) ? (
             <PublicRichTextInline value={map.descriptionRich} />

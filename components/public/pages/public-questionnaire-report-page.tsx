@@ -47,7 +47,7 @@ export function PublicQuestionnaireReportPage({
           as="header"
           title={report.title}
           titleStyled={report.titleStyled}
-          backgroundCode="MW"
+          backgroundPictogramSrc="/brand/middleware-icon-questionnaire-red.png"
           description={report.lede ?? undefined}
           meta={<ReportMetaRail report={report} />}
         />
