@@ -61,7 +61,6 @@ function createSpec(field: QuestionnaireFigureFieldDto, figureId: string): Quest
     figureId,
     chart: listQuestionnaireFigureCharts(field.type)[0],
     fieldId: field.id,
-    note: field.suggestedNote,
   });
 }
 

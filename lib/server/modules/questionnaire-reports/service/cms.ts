@@ -4,7 +4,6 @@ import { revalidatePublicQuestionnaireReportContent } from "@/lib/public/server/
 import { listQuestionnaireFigureCharts } from "@/lib/questionnaire-reports/chart-compatibility";
 import { ApiError } from "@/lib/server/http/api-error";
 import { questionnaireReportsRepository } from "@/lib/server/modules/questionnaire-reports/repository";
-import { describeQuestionnaireFigureBase } from "@/lib/server/modules/questionnaire-reports/service/figure-base";
 import {
   createQuestionnaireFigureContext,
   resolveQuestionnaireFigure,
@@ -87,7 +86,6 @@ function listFigureFields(definition: QuestionnaireDefinition): QuestionnaireFig
         stepTitle: step.title ? step.title : null,
         type: field.type,
         options: listFieldOptions(field),
-        suggestedNote: describeQuestionnaireFigureBase(definition, field.id),
       })),
   );
 }

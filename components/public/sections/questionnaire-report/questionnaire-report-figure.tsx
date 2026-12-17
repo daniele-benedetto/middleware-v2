@@ -103,6 +103,7 @@ function renderBars(data: Data<"bars">, spec: QuestionnaireFigureSpec): FigureBo
           emphasis: anyHighlighted ? item.highlighted : index === 0,
           other: item.muted,
         }))}
+        independentShares={data.multiple}
       />
     ),
   };
@@ -295,14 +296,6 @@ export function QuestionnaireReportFigureNotice({ message }: { message: string }
   );
 }
 
-const MULTIPLE_CHOICE_NOTE = "Più risposte possibili: la somma supera il 100%.";
-
-function describeFigureNote({ spec, data }: QuestionnaireResolvedFigure) {
-  const isMultiple = data.kind === "bars" && data.multiple;
-  const parts = [spec.note, isMultiple ? MULTIPLE_CHOICE_NOTE : ""].filter(Boolean);
-  return parts.length > 0 ? parts.join(" ") : undefined;
-}
-
 export function QuestionnaireReportFigure({
   figure,
   showUnavailable = false,
@@ -322,7 +315,7 @@ export function QuestionnaireReportFigure({
       title={spec.title || undefined}
       question={resolveFigureQuestion(spec.title, figure.question)}
       legend={body.legend}
-      note={describeFigureNote(figure)}
+      note={spec.note || undefined}
     >
       {body.chart}
     </ReportFigure>

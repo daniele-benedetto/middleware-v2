@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { questionnaireFigureSpecSchema } from "@/lib/questionnaire-reports/figure-spec";
-import { describeQuestionnaireFigureBase } from "@/lib/server/modules/questionnaire-reports/service/figure-base";
 import { resolveDivergingPositions } from "@/lib/server/modules/questionnaire-reports/service/figure-choice";
 import {
   createQuestionnaireFigureContext,
@@ -288,16 +287,5 @@ describe("resolveDivergingPositions", () => {
       { side: "left", step: 0 },
       { side: "neutral", step: 0 },
     ]);
-  });
-});
-
-describe("describeQuestionnaireFigureBase", () => {
-  it("describes the people who saw a conditional question", () => {
-    expect(describeQuestionnaireFigureBase(definition, ids.often)).toBe(
-      "Base: chi ha risposto «Dipendente» a “Contratto”",
-    );
-    expect(describeQuestionnaireFigureBase(definition, ids.contract)).toBe(
-      "Base: chi ha risposto alla domanda",
-    );
   });
 });

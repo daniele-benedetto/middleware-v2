@@ -16,7 +16,54 @@ function rankedBarColor(item: RankedBarItem) {
   return reportPalette.context;
 }
 
-export function ReportRankedBars({ items }: { items: RankedBarItem[] }) {
+function RankedBarValue({ percentage }: { percentage: number }) {
+  return (
+    <span className="font-heading text-[16px] leading-none font-black text-foreground tabular-nums">
+      {formatReportPercentage(percentage)}
+    </span>
+  );
+}
+
+function SharedTotalBar({ item }: { item: RankedBarItem }) {
+  return (
+    <span className="flex items-center gap-3">
+      <span
+        data-tip={`${item.label}\n${formatReportPercentage(item.percentage)} di chi ha risposto`}
+        className="block h-5 shrink-0 rounded-r-[3px]"
+        style={{ width: `${item.percentage * 0.86}%`, backgroundColor: rankedBarColor(item) }}
+      />
+      <RankedBarValue percentage={item.percentage} />
+    </span>
+  );
+}
+
+function IndependentShareBar({ item }: { item: RankedBarItem }) {
+  return (
+    <span className="flex items-center gap-3">
+      <span
+        data-tip={`${item.label}\n${formatReportPercentage(item.percentage)} di chi ha risposto`}
+        className="relative block h-5 min-w-0 flex-1 overflow-hidden rounded-[3px]"
+        style={{ backgroundColor: reportPalette.track }}
+      >
+        <span
+          className="absolute inset-y-0 left-0"
+          style={{ width: `${item.percentage}%`, backgroundColor: rankedBarColor(item) }}
+        />
+      </span>
+      <span className="w-11 shrink-0 text-right">
+        <RankedBarValue percentage={item.percentage} />
+      </span>
+    </span>
+  );
+}
+
+export function ReportRankedBars({
+  items,
+  independentShares = false,
+}: {
+  items: RankedBarItem[];
+  independentShares?: boolean;
+}) {
   return (
     <ol className="grid gap-4 md:gap-3">
       {items.map((item) => (
@@ -32,19 +79,7 @@ export function ReportRankedBars({ items }: { items: RankedBarItem[] }) {
           >
             {item.label}
           </span>
-          <span className="flex items-center gap-3">
-            <span
-              data-tip={`${item.label}\n${formatReportPercentage(item.percentage)} di chi ha risposto`}
-              className="block h-5 shrink-0 rounded-r-[3px]"
-              style={{
-                width: `${item.percentage * 0.86}%`,
-                backgroundColor: rankedBarColor(item),
-              }}
-            />
-            <span className="font-heading text-[16px] leading-none font-black text-foreground tabular-nums">
-              {formatReportPercentage(item.percentage)}
-            </span>
-          </span>
+          {independentShares ? <IndependentShareBar item={item} /> : <SharedTotalBar item={item} />}
         </li>
       ))}
     </ol>

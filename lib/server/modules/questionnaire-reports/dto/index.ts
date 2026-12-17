@@ -38,7 +38,6 @@ export const questionnaireFigureFieldDtoSchema = z.object({
   stepTitle: z.string().nullable(),
   type: z.string(),
   options: z.array(figureFieldOptionSchema),
-  suggestedNote: z.string(),
 });
 
 export const questionnaireFigureFieldsDtoSchema = z.array(questionnaireFigureFieldDtoSchema);
