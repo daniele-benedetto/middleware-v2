@@ -3,11 +3,11 @@ import "server-only";
 import { getPublicMapHref } from "@/lib/maps/href";
 import { extractPlainText } from "@/lib/rich-text/plain-text";
 import {
-  PUBLIC_MAP_TEASER_ITEM_LIMIT,
   publicMapDetailDtoSchema,
   publicMapTeaserDtoSchema,
 } from "@/lib/server/modules/maps/dto/public";
 import { publicMapsRepository } from "@/lib/server/modules/maps/repository/public";
+import { toPublicMapPreview } from "@/lib/server/modules/maps/service/preview";
 import { parseOutput } from "@/lib/server/validation/output";
 
 import type { IssueTitleStyled } from "@/lib/server/modules/issues/schema";
@@ -42,7 +42,7 @@ export const publicMapsService = {
           ...toSummary(map),
           description: extractPlainText(map.descriptionRich) || null,
           itemsCount: map.items.length,
-          itemTitles: map.items.slice(0, PUBLIC_MAP_TEASER_ITEM_LIMIT).map((item) => item.title),
+          preview: toPublicMapPreview(map.items),
         },
         publicMapTeaserDtoSchema,
       ),

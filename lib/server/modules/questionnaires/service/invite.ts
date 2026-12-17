@@ -7,6 +7,7 @@ import {
   questionnaireDefinitionSchema,
   questionnaireHomeVariantSchema,
 } from "@/lib/server/modules/questionnaires/schema";
+import { toQuestionnaireInviteQuestion } from "@/lib/server/modules/questionnaires/service/invite-question";
 
 import type { PublicQuestionnaireInviteDto } from "@/lib/server/modules/questionnaires/dto/invite";
 
@@ -39,5 +40,6 @@ export function toPublicQuestionnaireInvite(
     description: extractPlainText(record.descriptionRich)?.trim() || null,
     homeVariant: homeVariant.data,
     estimatedMinutes: getEstimatedMinutes(definition.data),
+    firstQuestion: toQuestionnaireInviteQuestion(definition.data),
   };
 }

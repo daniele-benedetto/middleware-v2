@@ -16,7 +16,7 @@ const PUBLIC_MAP_SUMMARY_SELECT = {
 
 const PUBLIC_MAP_TEASER_SELECT = {
   ...PUBLIC_MAP_SUMMARY_SELECT,
-  items: { select: { title: true }, orderBy: [...ITEMS_ORDER] },
+  items: { select: { latitude: true, longitude: true }, orderBy: [...ITEMS_ORDER] },
 } as const satisfies Prisma.MapSelect;
 
 const PUBLIC_MAP_DETAIL_SELECT = {

@@ -317,14 +317,14 @@ export const publicIt = {
   questionnaireInvite: {
     kicker: "Questionario",
     fallbackLede: "Un’inchiesta si fa con chi le cose le vive. Ci servono anche le tue risposte.",
-    cta: "Partecipa al questionario",
     minutesLabel: (minutes: number) => `Circa ${minutes} minuti`,
+    moreOptions: (count: number) =>
+      count === 1 ? "e un’altra opzione" : `e altre ${count} opzioni`,
   },
   questionnaireReport: {
     results: "Risultati",
     analysis: "Analisi",
     readingMinutes: (minutes: number) => `${minutes} min di lettura`,
-    cta: "Leggi l’analisi",
     source: (title: string) => `Questionario “${title}”`,
     publishedLabel: "Pubblicata",
     questionnaireLabel: "Questionario",
@@ -404,9 +404,7 @@ export const publicIt = {
   maps: {
     kicker: "Mappatura",
     placesCount: (count: number) => (count === 1 ? "1 luogo" : `${count} luoghi`),
-    morePlaces: (count: number) => (count === 1 ? "e un altro luogo" : `e altri ${count} luoghi`),
-    placesPreviewAriaLabel: "Alcuni luoghi della mappatura",
-    cta: "Esplora la mappa",
+    previewAttribution: "© OpenStreetMap",
     updatedOn: (date: string) => `Aggiornata a ${date}`,
     closeItemDetail: "Chiudi dettaglio punto",
     closeItemsList: "Chiudi elenco dei punti",

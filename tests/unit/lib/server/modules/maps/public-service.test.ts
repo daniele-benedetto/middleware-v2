@@ -23,7 +23,7 @@ const paragraph = (text: string) => ({
 describe("publicMapsService", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("builds teasers with the page link, a plain description and the first places only", async () => {
+  it("builds teasers with the page link, a plain description and a static preview", async () => {
     publicMapsRepositoryMock.getTeasersByIds.mockResolvedValue([
       {
         id: mapId,
@@ -32,7 +32,10 @@ describe("publicMapsService", () => {
         titleStyled: null,
         descriptionRich: paragraph("Dove ci si incontra."),
         homeVariant: "red",
-        items: Array.from({ length: 8 }, (_, index) => ({ title: `Luogo ${index + 1}` })),
+        items: Array.from({ length: 8 }, (_, index) => ({
+          latitude: { toString: () => String(44.64 + index * 0.002) },
+          longitude: { toString: () => String(10.92 + index * 0.002) },
+        })),
       },
     ]);
 
@@ -45,14 +48,14 @@ describe("publicMapsService", () => {
       itemsCount: 8,
       homeVariant: "red",
     });
-    expect(teaser?.itemTitles).toEqual([
-      "Luogo 1",
-      "Luogo 2",
-      "Luogo 3",
-      "Luogo 4",
-      "Luogo 5",
-      "Luogo 6",
-    ]);
+    expect(teaser?.preview.markers).toHaveLength(8);
+    expect(teaser?.preview.tiles.length).toBeGreaterThan(0);
+    for (const marker of teaser?.preview.markers ?? []) {
+      expect(marker.left).toBeGreaterThan(0);
+      expect(marker.left).toBeLessThan(100);
+      expect(marker.top).toBeGreaterThan(0);
+      expect(marker.top).toBeLessThan(100);
+    }
   });
 
   it("returns the full map with string coordinates for its page", async () => {

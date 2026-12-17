@@ -186,6 +186,7 @@ describe("publicIssuesService", () => {
     const teaser = {
       id: crypto.randomUUID(),
       questionnaireId,
+      questionnaireSlug: "lavoro",
       title: "Che cosa ci avete detto",
       titleStyled: null,
       lede: null,

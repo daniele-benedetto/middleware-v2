@@ -3,8 +3,6 @@ import { z } from "zod";
 import { issueTitleStyledSchema } from "@/lib/server/modules/issues/schema";
 import { mapHomeVariantSchema } from "@/lib/server/modules/maps/schema";
 
-export const PUBLIC_MAP_TEASER_ITEM_LIMIT = 6;
-
 export const publicMapItemDtoSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
@@ -23,10 +21,25 @@ const publicMapSummaryDtoSchema = z.object({
   homeVariant: mapHomeVariantSchema,
 });
 
+const percentSchema = z.number().finite();
+
+export const publicMapPreviewDtoSchema = z.object({
+  tiles: z.array(
+    z.object({
+      url: z.string().url(),
+      left: percentSchema,
+      top: percentSchema,
+      width: percentSchema,
+      height: percentSchema,
+    }),
+  ),
+  markers: z.array(z.object({ left: percentSchema, top: percentSchema })).min(1),
+});
+
 export const publicMapTeaserDtoSchema = publicMapSummaryDtoSchema.extend({
   description: z.string().nullable(),
   itemsCount: z.number().int().min(1),
-  itemTitles: z.array(z.string()).max(PUBLIC_MAP_TEASER_ITEM_LIMIT),
+  preview: publicMapPreviewDtoSchema,
 });
 
 export const publicMapDetailDtoSchema = publicMapSummaryDtoSchema.extend({
@@ -37,5 +50,6 @@ export const publicMapDetailDtoSchema = publicMapSummaryDtoSchema.extend({
 });
 
 export type PublicMapItemDto = z.infer<typeof publicMapItemDtoSchema>;
+export type PublicMapPreviewDto = z.infer<typeof publicMapPreviewDtoSchema>;
 export type PublicMapTeaserDto = z.infer<typeof publicMapTeaserDtoSchema>;
 export type PublicMapDetailDto = z.infer<typeof publicMapDetailDtoSchema>;

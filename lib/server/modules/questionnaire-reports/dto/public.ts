@@ -8,6 +8,7 @@ import { questionnaireHomeVariantSchema } from "@/lib/server/modules/questionnai
 export const publicQuestionnaireReportTeaserDtoSchema = z.object({
   id: z.string().uuid(),
   questionnaireId: z.string().uuid(),
+  questionnaireSlug: z.string(),
   title: z.string(),
   titleStyled: issueTitleStyledSchema.nullable(),
   lede: z.string().nullable(),

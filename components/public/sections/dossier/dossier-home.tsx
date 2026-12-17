@@ -155,13 +155,7 @@ function renderBlock(
     case "questionnaireInvite":
       return <QuestionnaireInviteHomeBlock key={block.id} block={block} />;
     case "questionnaireReport":
-      return (
-        <QuestionnaireReportHomeBlock
-          key={block.id}
-          blockId={block.id}
-          report={block.questionnaireReport}
-        />
-      );
+      return <QuestionnaireReportHomeBlock key={block.id} block={block} />;
     case "preview":
       return (
         <PreviewHomeBlock

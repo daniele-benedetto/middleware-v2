@@ -203,6 +203,7 @@ describe("home view model", () => {
       description: null,
       homeVariant: "black" as const,
       estimatedMinutes: 2,
+      firstQuestion: null,
     };
     const homeBlocks: PublicCurrentIssueDetail["homeBlocks"] = [
       { id: "invito", type: "questionnaireInvite", questionnaireId },
@@ -222,6 +223,7 @@ describe("home view model", () => {
     const teaser = {
       id: crypto.randomUUID(),
       questionnaireId,
+      questionnaireSlug: "lavoro",
       title: "Che cosa ci avete detto",
       titleStyled: null,
       lede: null,

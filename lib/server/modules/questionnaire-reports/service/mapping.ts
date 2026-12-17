@@ -78,6 +78,7 @@ export function toPublicQuestionnaireReportTeaser(
   return {
     id: record.id,
     questionnaireId: record.questionnaireId,
+    questionnaireSlug: record.questionnaire.slug,
     title: record.title,
     titleStyled: parseReportTitleStyled(record.titleStyled),
     lede: record.lede,

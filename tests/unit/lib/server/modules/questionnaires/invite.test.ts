@@ -71,6 +71,7 @@ describe("toPublicQuestionnaireInvite", () => {
       description: "Raccontaci il turno.",
       homeVariant: "red",
       estimatedMinutes: 1,
+      firstQuestion: null,
     });
     expect(publicQuestionnaireInviteDtoSchema.safeParse(invite).success).toBe(true);
   });
