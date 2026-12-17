@@ -3,14 +3,13 @@ import { PlayIcon } from "lucide-react";
 import { ArticleCoverImage } from "@/components/public/article-cover-image";
 import { DossierArticleCard, PublicMetaRail, PublicPageHero } from "@/components/public/compounds";
 import { HomeSectionHeader } from "@/components/public/home/home-section-header";
-import { publicContentClassName } from "@/components/public/primitives";
+import { getPageHeroTitleClassName, publicContentClassName } from "@/components/public/primitives";
 import { PublicReadingDepth } from "@/components/public/public-reading-depth";
 import { PublicRichText, PublicRichTextInline } from "@/components/public/rich-text";
 import { TrackedPublicLink } from "@/components/public/tracked-public-link";
 import { i18n } from "@/lib/i18n/public";
 import { publicAnalyticsEvents } from "@/lib/public/analytics";
 import { formatIssueMonthYearLong } from "@/lib/public/format/issue";
-import { isLongPublicTitle } from "@/lib/public/title-scale";
 import { extractPlainText } from "@/lib/rich-text/plain-text";
 import { buildArticlePageJsonLd, serializeJsonLd } from "@/lib/seo";
 
@@ -55,20 +54,6 @@ function getRelatedArticleCardClassName(index: number, count: number) {
   }
 
   return undefined;
-}
-
-function getArticleTitleTypographyClassName(title: string) {
-  const wordCount = title.trim().split(/\s+/).filter(Boolean).length;
-
-  if (isLongPublicTitle(title)) {
-    return "font-heading text-[clamp(38px,6.3vw,94px)] leading-[0.96] font-black tracking-[-0.052em] [text-wrap:balance]";
-  }
-
-  if (wordCount >= 9) {
-    return "font-heading text-[clamp(42px,7vw,108px)] leading-[0.94] font-black tracking-[-0.056em] [text-wrap:balance]";
-  }
-
-  return "font-heading text-[clamp(48px,9.5vw,138px)] leading-[0.86] font-black tracking-[-0.06em] [text-wrap:balance]";
 }
 
 function renderArticleExcerpt(article: PublicArticleDetailDto) {
@@ -177,7 +162,7 @@ export function PublicArticlePage({
           as="header"
           title={article.title}
           titleStyled={article.titleStyled}
-          titleTypographyClassName={getArticleTitleTypographyClassName(article.title)}
+          titleTypographyClassName={getPageHeroTitleClassName(article.title)}
           backgroundCode={formatArticleNumber(articleNumber)}
           description={renderArticleExcerpt(article)}
           meta={<ArticleMetaRail article={article} />}

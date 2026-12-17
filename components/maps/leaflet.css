@@ -15,3 +15,15 @@
 .leaflet-bottom {
   z-index: 0 !important;
 }
+
+.public-map-canvas .leaflet-tile-pane {
+  filter: saturate(0.72) sepia(0.08) brightness(1.02);
+}
+
+.public-map-canvas .leaflet-control-attribution {
+  background: rgb(247 240 231 / 90%);
+  color: var(--muted-text);
+  font:
+    500 11px/1.4 var(--font-archivo),
+    sans-serif;
+}
