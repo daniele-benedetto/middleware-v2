@@ -20,7 +20,6 @@ export function PrintBackCover({
       className={`back-cover${backCover.dark ? " back-cover--dark" : ""}`}
       aria-label="Anticipazione del prossimo numero"
       data-print-anchor={backCover.anchor}
-      data-print-label="Nel prossimo numero"
       data-print-fit-pages={1}
     >
       <div className="article__opening">
