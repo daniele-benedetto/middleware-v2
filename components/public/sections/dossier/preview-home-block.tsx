@@ -44,7 +44,7 @@ export function PreviewHomeBlock({ block, issueNumber, priority = false }: Previ
         style={priority ? ({ "--page-reveal-delay": "660ms" } as CSSProperties) : undefined}
         className={cn(
           publicInteraction.cardBaseNoRail,
-          "relative isolate block overflow-hidden pt-20 pb-10 md:py-12",
+          "relative isolate block overflow-hidden py-10 md:py-12",
           variantClasses.surface,
           variantClasses.border,
         )}
@@ -54,7 +54,7 @@ export function PreviewHomeBlock({ block, issueNumber, priority = false }: Previ
             <span
               className={cn(
                 publicTypography.issueBackgroundNumber,
-                "pointer-events-none absolute -top-10 right-5 -z-10 select-none",
+                "pointer-events-none absolute -top-16 right-5 -z-10 select-none md:-top-10",
                 variantClasses.backgroundNumber,
               )}
               aria-hidden="true"
