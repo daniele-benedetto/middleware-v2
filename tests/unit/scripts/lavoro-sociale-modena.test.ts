@@ -121,13 +121,13 @@ describe("inchiesta sul lavoro sociale a Modena", () => {
     expect(shown(organization("per-conto-mio"), "appalto", "dipendenti", "sindacato")).toEqual([]);
   });
 
-  it("asks employees only for contract, role and pay grade in their own words", () => {
+  it("asks employees only for contract, role and pay grade, without requiring an answer", () => {
     expect(fields.find((field) => field.id === fieldId("livello"))?.type).toBe("text");
     expect(shown(employed, "livello")).toEqual(["livello"]);
     expect(shown({ ...working, ...single("contratto", "piva") }, "livello")).toEqual([]);
     const answers = fillRequired(definition, employed);
-    delete answers[fieldId("livello")];
-    expect(answersSchema.safeParse(answers).success).toBe(false);
+    expect(answers[fieldId("livello")]).toBeUndefined();
+    expect(answersSchema.safeParse(answers).success).toBe(true);
   });
 
   it("asks everyone about union membership and requires an answer", () => {
@@ -172,6 +172,15 @@ describe("inchiesta sul lavoro sociale a Modena", () => {
     expect(
       shown({ ...working, ...single("fuori-incarico", "mai") }, "rifiuto", ...followUps),
     ).toEqual([]);
+  });
+
+  it("asks what is missing when resources are lacking or it depends", () => {
+    const followUps = ["mancato", "come-sopperite"];
+    const resources = (answer: string) => ({ ...working, ...single("risorse-bastano", answer) });
+    expect(shown(resources("no"), ...followUps)).toEqual(followUps);
+    expect(shown(resources("dipende"), ...followUps)).toEqual(followUps);
+    expect(shown(resources("si"), ...followUps)).toEqual([]);
+    expect(shown(resources("non-so"), ...followUps)).toEqual([]);
   });
 
   it("asks why and how people talk outside meetings", () => {

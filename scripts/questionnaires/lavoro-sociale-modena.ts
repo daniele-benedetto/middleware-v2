@@ -205,7 +205,6 @@ function activitySection(): Step {
   return {
     id: stepId("il-tuo-lavoro"),
     title: "Il tuo lavoro",
-    description: "Se fai più di un lavoro, pensa a quello principale.",
     fields: [
       pick("cosa-fai", "Di cosa ti occupi?", [
         ["educazione", "Educazione e formazione"],
@@ -232,8 +231,7 @@ function activitySection(): Step {
       ]),
       text("livello", "Che contratto hai, e con quale inquadramento e livello?", 300, {
         description:
-          "Per esempio: contratto delle cooperative sociali, educatrice, livello D2. Lo trovi in busta paga. Se non lo sai, scrivi «Non lo so».",
-        required: true,
+          "Per esempio: contratto delle cooperative sociali, educatrice, livello D2. Lo trovi in busta paga.",
         visibleWhen: isOneOf("contratto", ...EMPLOYED),
       }),
       scale("assicurazione", "Hai un’assicurazione?", [...YES_NO, DONT_KNOW], {
@@ -488,7 +486,7 @@ function tasksSection(): Step {
 }
 
 function resourcesSection(): Step {
-  const lacking = isOneOf("risorse-bastano", "no");
+  const lacking = isOneOf("risorse-bastano", "no", "dipende");
   const informal = includesAny("dove-ne-parlate", "informale");
   return {
     id: stepId("risorse-e-problemi"),
@@ -793,7 +791,6 @@ type PastField = AlternateText & {
 };
 
 const pastSteps: Record<string, AlternateText> = {
-  "il-tuo-lavoro": { description: "Se facevi più di un lavoro, pensa a quello principale." },
   "orari-e-retribuzione": { description: "Pensa a una settimana normale di quel periodo." },
   "risorse-e-problemi": {
     description: "Pensa alla tua équipe di allora, o alle persone con cui lavoravi ogni giorno.",
@@ -816,7 +813,7 @@ const pastFields: Record<string, PastField> = {
   livello: {
     label: "Che contratto avevi, e con quale inquadramento e livello?",
     description:
-      "Per esempio: contratto delle cooperative sociali, educatrice, livello D2. Era indicato in busta paga. Se non lo sai, scrivi «Non lo so».",
+      "Per esempio: contratto delle cooperative sociali, educatrice, livello D2. Era indicato in busta paga.",
   },
   assicurazione: { label: "Avevi un’assicurazione?" },
   dipendenti: { label: "Quanti dipendenti aveva l’organizzazione?" },
