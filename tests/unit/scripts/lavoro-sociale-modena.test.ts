@@ -42,9 +42,9 @@ const working = single("attivita", "adesso");
 const past = single("attivita", "passato");
 const employed = { ...working, ...single("contratto", "indeterminato") };
 
-describe("inchiesta sul lavoro sociale a Modena", () => {
+describe("questionario sul lavoro sociale a Modena", () => {
   it("has the agreed title and nine sections", () => {
-    expect(lavoroSocialeQuestionnaire.title).toBe("Inchiesta sul lavoro sociale a Modena");
+    expect(lavoroSocialeQuestionnaire.title).toBe("Questionario sul lavoro sociale a Modena");
     expect(definition.steps.map((step) => step.title)).toEqual([
       "Per cominciare",
       "Il tuo lavoro",
@@ -122,7 +122,7 @@ describe("inchiesta sul lavoro sociale a Modena", () => {
   });
 
   it("asks employees only for contract, role and pay grade, without requiring an answer", () => {
-    expect(fields.find((field) => field.id === fieldId("livello"))?.type).toBe("text");
+    expect(fields.find((field) => field.id === fieldId("livello"))?.type).toBe("textarea");
     expect(shown(employed, "livello")).toEqual(["livello"]);
     expect(shown({ ...working, ...single("contratto", "piva") }, "livello")).toEqual([]);
     const answers = fillRequired(definition, employed);

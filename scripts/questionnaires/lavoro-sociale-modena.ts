@@ -229,7 +229,7 @@ function activitySection(): Step {
         ["civile", "Servizio civile"],
         ["tirocinio", "Tirocinio o stage"],
       ]),
-      text("livello", "Che contratto hai, e con quale inquadramento e livello?", 300, {
+      text("livello", "Che contratto hai, e con quale inquadramento e livello?", 500, {
         description:
           "Per esempio: contratto delle cooperative sociali, educatrice, livello D2. Lo trovi in busta paga.",
         visibleWhen: isOneOf("contratto", ...EMPLOYED),
@@ -935,7 +935,7 @@ export function buildLavoroSocialeDefinition() {
     copy: {
       ...baseCopy,
       introduction: [
-        "Nel sociale abbiamo incontrato attività tenute aperte mentre le risorse calano, lavoro precario, compiti che vanno oltre le mansioni riconosciute. Con questa inchiesta vogliamo ricostruire come è organizzato questo lavoro e che cosa lo tiene in piedi, dal punto di vista di chi lo svolge, e capire se chi lavora in realtà diverse incontra gli stessi problemi.",
+        "Nel sociale abbiamo incontrato attività tenute aperte mentre le risorse calano, lavoro precario, compiti che vanno oltre le mansioni riconosciute. Con questo questionario vogliamo ricostruire come è organizzato questo lavoro e che cosa lo tiene in piedi, dal punto di vista di chi lo svolge, e capire se chi lavora in realtà diverse incontra gli stessi problemi.",
         "Ti chiediamo come lavori: contratti, orari e retribuzioni, lavoro non riconosciuto, risorse, chi decide.",
         "Non ti chiediamo il nome. Pubblichiamo i risultati solo in forma aggregata; le risposte aperte ci aiutano a capire, ma non vengono pubblicate.",
       ].join("\n\n"),
@@ -971,10 +971,10 @@ export const LAVORO_SOCIALE_DESCRIPTION =
 
 export const lavoroSocialeQuestionnaire = {
   id: stableId("questionnaire:main"),
-  title: "Inchiesta sul lavoro sociale a Modena",
+  title: "Questionario sul lavoro sociale a Modena",
   slug: LAVORO_SOCIALE_SLUG,
   titleStyled: [
-    { text: "Inchiesta sul lavoro ", tone: "default" },
+    { text: "Questionario sul lavoro ", tone: "default" },
     { text: "sociale", tone: "primary" },
     { text: " a Modena", tone: "default" },
   ],
