@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  getEstimatedMinutes,
   getQuestionnaireProgress,
   getResumeStop,
   getStepAnswerErrors,
@@ -142,10 +141,6 @@ describe("questionnaire flow with rules", () => {
         [ids.score]: 2,
       },
     );
-  });
-
-  it("weighs the questions of a conditional step as conditional", () => {
-    expect(getEstimatedMinutes(definition)).toBeGreaterThanOrEqual(1);
   });
 });
 

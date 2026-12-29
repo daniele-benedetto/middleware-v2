@@ -99,6 +99,25 @@ describe("public questionnaires service", () => {
       });
     });
 
+    it("carries the styled title and ignores an invalid one", async () => {
+      const titleStyled = [{ text: "Questionario", tone: "primary" }];
+      publicQuestionnairesRepositoryMock.getBySlug.mockResolvedValueOnce({
+        ...questionnaireRecord(),
+        titleStyled,
+      });
+      await expect(publicQuestionnairesService.getBySlug("questionario")).resolves.toMatchObject({
+        titleStyled,
+      });
+
+      publicQuestionnairesRepositoryMock.getBySlug.mockResolvedValueOnce({
+        ...questionnaireRecord(),
+        titleStyled: "non valido",
+      });
+      await expect(publicQuestionnairesService.getBySlug("questionario")).resolves.toMatchObject({
+        titleStyled: null,
+      });
+    });
+
     it("rejects an unknown slug", async () => {
       publicQuestionnairesRepositoryMock.getBySlug.mockResolvedValue(null);
 

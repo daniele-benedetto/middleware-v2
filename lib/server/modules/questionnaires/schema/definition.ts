@@ -37,6 +37,8 @@ export const questionnaireCopySchema = z.object({
   alreadySubmittedMessage: copyTextSchema,
   closedTitle: copyTextSchema,
   closedMessage: copyTextSchema,
+  earlyEndTitle: copyTextSchema.optional(),
+  earlyEndMessage: copyTextSchema.optional(),
   resultsTitle: copyTextSchema,
   resultsEmptyMessage: copyTextSchema,
   completionCtaLabel: copyTextSchema.optional(),
@@ -236,6 +238,16 @@ export const questionnaireStepSchema = z.object({
   fields: z.array(questionnaireFieldSchema),
 });
 
+const alternateTextSchema = z.object({
+  label: copyTextSchema.optional(),
+  description: copyTextSchema.optional(),
+});
+
+export const questionnaireAlternateWordingSchema = z.object({
+  when: questionnaireRuleSchema.optional(),
+  texts: z.record(fieldIdSchema, alternateTextSchema),
+});
+
 function addGridIssues(
   field: z.infer<typeof gridFieldSchema>,
   seenFieldIds: Set<string>,
@@ -292,6 +304,7 @@ export const questionnaireDefinitionSchema = z
     version: z.literal(1),
     copy: questionnaireCopySchema,
     steps: z.array(questionnaireStepSchema),
+    alternateWording: questionnaireAlternateWordingSchema.optional(),
   })
   .superRefine((definition, context) => {
     const seenStepIds = new Set<string>();
@@ -616,6 +629,8 @@ export type ChoiceResultsOrder = z.infer<typeof choiceResultsOrderSchema>;
 export type QuestionnaireCopy = z.infer<typeof questionnaireCopySchema>;
 export type QuestionnaireDefinition = z.infer<typeof questionnaireDefinitionSchema>;
 export type QuestionnaireField = z.infer<typeof questionnaireFieldSchema>;
+export type QuestionnaireAlternateWording = z.infer<typeof questionnaireAlternateWordingSchema>;
+export type QuestionnaireAlternateTexts = QuestionnaireAlternateWording["texts"];
 export type QuestionnaireStep = z.infer<typeof questionnaireStepSchema>;
 export type QuestionnaireChoiceField = Extract<
   QuestionnaireField,

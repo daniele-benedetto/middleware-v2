@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatAnswerForReview,
-  getEstimatedMinutes,
   normalizeAnswersForSubmission,
   validateStepAnswers,
 } from "@/lib/questionnaires/flow";
@@ -84,9 +83,5 @@ describe("grid fill-in flow", () => {
       "Il lavoro: Poco\nL'organizzazione: Molto",
     );
     expect(formatAnswerForReview(grid, {})).toBeNull();
-  });
-
-  it("weighs grids by their rows in the estimated time", () => {
-    expect(getEstimatedMinutes(definition)).toBe(1);
   });
 });

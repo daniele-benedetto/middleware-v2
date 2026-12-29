@@ -23,6 +23,7 @@ export const questionnaireConditionOperatorSchema = z.enum([
   "lessThan",
   "lessThanOrEqual",
   "between",
+  "greaterThanField",
   "answered",
   "notAnswered",
 ]);
@@ -71,7 +72,10 @@ type LogicStep = {
   endWhen?: QuestionnaireRule;
   fields: QuestionnaireField[];
 };
-export type QuestionnaireDefinitionShape = { steps: LogicStep[] };
+export type QuestionnaireDefinitionShape = {
+  steps: LogicStep[];
+  alternateWording?: { when?: QuestionnaireRule };
+};
 export type QuestionnaireConditionSourceField = Exclude<
   QuestionnaireField,
   { type: "information" }
@@ -89,6 +93,10 @@ const COMPARISON_OPERATORS: QuestionnaireConditionOperator[] = [
   "between",
   "answered",
   "notAnswered",
+];
+const NUMBER_OPERATORS: QuestionnaireConditionOperator[] = [
+  ...COMPARISON_OPERATORS,
+  "greaterThanField",
 ];
 const LIST_OPERATORS: QuestionnaireConditionOperator[] = [
   "isOneOf",
@@ -177,6 +185,7 @@ export function getQuestionnaireConditionOperators(
     case "scale":
     case "integer":
     case "decimal":
+      return NUMBER_OPERATORS;
     case "date":
     case "datetime":
       return COMPARISON_OPERATORS;
@@ -195,6 +204,7 @@ export type QuestionnaireConditionValueKind =
   | "count"
   | "number"
   | "numberRange"
+  | "field"
   | "date"
   | "dateRange";
 
@@ -208,6 +218,7 @@ export function getQuestionnaireConditionValueKind(
     if (COUNT_OPERATORS.includes(operator)) return "count";
     return LIST_OPERATORS.includes(operator) ? "options" : "option";
   }
+  if (operator === "greaterThanField") return isNumberField(field) ? "field" : "none";
   if (isNumberField(field)) return operator === "between" ? "numberRange" : "number";
   if (isDateField(field)) return operator === "between" ? "dateRange" : "date";
   return "none";
@@ -280,10 +291,35 @@ function getNumberValueIssue(field: NumberField, operator: string, value: number
   return null;
 }
 
+type QuestionnaireFieldLookup = ReadonlyMap<string, QuestionnaireField>;
+
+const NO_FIELDS: QuestionnaireFieldLookup = new Map();
+
+export function listQuestionnaireComparableFields<T extends QuestionnaireField>(
+  controller: QuestionnaireField,
+  fields: readonly T[],
+): T[] {
+  return isNumberField(controller)
+    ? fields.filter((field) => field.id !== controller.id && isNumberField(field))
+    : [];
+}
+
+function getComparedFieldIssue(
+  controller: QuestionnaireField,
+  value: QuestionnaireConditionValue,
+  fields: QuestionnaireFieldLookup,
+): string | null {
+  const compared = typeof value === "string" ? fields.get(value) : undefined;
+  return compared && listQuestionnaireComparableFields(controller, [compared]).length > 0
+    ? null
+    : "condition value must be another earlier numeric field";
+}
+
 function getValueIssue(
   controller: QuestionnaireField,
   operator: QuestionnaireConditionOperator,
   value: QuestionnaireConditionValue,
+  fields: QuestionnaireFieldLookup,
 ): string | null {
   const kind = getQuestionnaireConditionValueKind(controller, operator);
 
@@ -315,6 +351,8 @@ function getValueIssue(
         return "condition value must be a number";
       }
       return getNumberValueIssue(controller, operator, value);
+    case "field":
+      return getComparedFieldIssue(controller, value, fields);
     case "numberRange": {
       if (!isNumberField(controller) || !Array.isArray(value) || value.length !== 2) {
         return "condition value must be a range of two numbers";
@@ -350,12 +388,13 @@ function getValueIssue(
 export function getQuestionnaireConditionIssue(
   condition: QuestionnaireFieldCondition,
   controller: QuestionnaireField | undefined,
+  fields: QuestionnaireFieldLookup = NO_FIELDS,
 ): string | null {
   if (!controller) return "condition must reference an earlier field";
   if (!getQuestionnaireConditionOperators(controller).includes(condition.operator)) {
     return "condition operator is not compatible with the referenced field";
   }
-  return getValueIssue(controller, condition.operator, condition.value);
+  return getValueIssue(controller, condition.operator, condition.value, fields);
 }
 
 export type QuestionnaireRuleIssue = { message: string; path: PropertyKey[] };
@@ -367,7 +406,11 @@ export function getQuestionnaireRuleIssues(
   if (!rule) return [];
   const grouped = isQuestionnaireConditionGroup(rule);
   return getQuestionnaireRuleConditions(rule).flatMap((condition, index) => {
-    const message = getQuestionnaireConditionIssue(condition, controllers.get(condition.fieldId));
+    const message = getQuestionnaireConditionIssue(
+      condition,
+      controllers.get(condition.fieldId),
+      controllers,
+    );
     return message ? [{ message, path: grouped ? ["conditions", index] : [] }] : [];
   });
 }
@@ -432,6 +475,7 @@ export function coerceQuestionnaireConditionValue(
   operator: QuestionnaireConditionOperator,
   previous: QuestionnaireConditionValue,
   now: Date = new Date(),
+  fields: readonly QuestionnaireField[] = [],
 ): QuestionnaireConditionValue {
   const kind = getQuestionnaireConditionValueKind(controller, operator);
   const previousList = Array.isArray(previous)
@@ -466,6 +510,10 @@ export function coerceQuestionnaireConditionValue(
       if (kind === "number") return first;
       const fallbackEnd = isNumberField(controller) ? (controller.max ?? first) : first;
       return [first, Math.max(first, numbers[1] ?? fallbackEnd)];
+    }
+    case "field": {
+      const comparable = listQuestionnaireComparableFields(controller, fields);
+      return (comparable.find((field) => field.id === previous) ?? comparable[0])?.id;
     }
     case "date":
     case "dateRange": {
@@ -599,10 +647,23 @@ function isChoiceConditionSatisfied(condition: QuestionnaireFieldCondition, answ
   }
 }
 
+type ComparedAnswer = { field: QuestionnaireField; answer: unknown };
+
+function exceedsComparedAnswer(
+  controller: QuestionnaireField,
+  answer: unknown,
+  compared: ComparedAnswer | undefined,
+) {
+  const actual = toComparable(controller, answer);
+  const reference = compared ? toComparable(compared.field, compared.answer) : null;
+  return actual !== null && reference !== null && actual > reference;
+}
+
 export function isQuestionnaireConditionSatisfied(
   condition: QuestionnaireFieldCondition,
   controller: QuestionnaireField,
   answer: unknown,
+  compared?: ComparedAnswer,
 ): boolean {
   const answered = hasConditionAnswer(controller, answer);
   if (condition.operator === "notAnswered") return !answered;
@@ -617,6 +678,9 @@ export function isQuestionnaireConditionSatisfied(
       : condition.operator === "notEquals" && actual !== condition.value;
   }
   if (isChoiceField(controller)) return isChoiceConditionSatisfied(condition, answer);
+  if (condition.operator === "greaterThanField") {
+    return exceedsComparedAnswer(controller, answer, compared);
+  }
   return isComparisonSatisfied(condition, controller, answer);
 }
 
@@ -625,8 +689,32 @@ export type QuestionnaireLogicState = {
   requiredFieldIds: Set<string>;
   hiddenOptionIds: Set<string>;
   endedAtStepIndex: number | null;
+  usesAlternateWording: boolean;
   answers: Record<string, unknown>;
 };
+
+function isConditionMet(
+  condition: QuestionnaireFieldCondition,
+  fields: QuestionnaireFieldLookup,
+  state: Pick<QuestionnaireLogicState, "visibleFieldIds" | "answers">,
+) {
+  const getVisibleAnswer = (fieldId: unknown): ComparedAnswer | undefined => {
+    const field = typeof fieldId === "string" ? fields.get(fieldId) : undefined;
+    return field && state.visibleFieldIds.has(field.id)
+      ? { field, answer: state.answers[field.id] }
+      : undefined;
+  };
+  const controller = getVisibleAnswer(condition.fieldId);
+  if (!controller) return false;
+  const compared =
+    condition.operator === "greaterThanField" ? getVisibleAnswer(condition.value) : undefined;
+  return isQuestionnaireConditionSatisfied(
+    condition,
+    controller.field,
+    controller.answer,
+    compared,
+  );
+}
 
 function withoutHiddenOptions(
   field: QuestionnaireChoiceField,
@@ -649,20 +737,15 @@ export function resolveQuestionnaireLogic(
     requiredFieldIds: new Set(),
     hiddenOptionIds: new Set(),
     endedAtStepIndex: null,
+    usesAlternateWording: false,
     answers: {},
   };
   const earlierFields = new Map<string, QuestionnaireField>();
 
   const isSatisfied = (rule: QuestionnaireRule | undefined) => {
     if (!rule) return true;
-    const check = (condition: QuestionnaireFieldCondition) => {
-      const controller = earlierFields.get(condition.fieldId);
-      return (
-        controller !== undefined &&
-        state.visibleFieldIds.has(controller.id) &&
-        isQuestionnaireConditionSatisfied(condition, controller, state.answers[controller.id])
-      );
-    };
+    const check = (condition: QuestionnaireFieldCondition) =>
+      isConditionMet(condition, earlierFields, state);
     const conditions = getQuestionnaireRuleConditions(rule);
     return getQuestionnaireRuleMatch(rule) === "any"
       ? conditions.some(check)
@@ -702,6 +785,9 @@ export function resolveQuestionnaireLogic(
     }
   }
 
+  const wordingRule = definition.alternateWording?.when;
+  state.usesAlternateWording = wordingRule !== undefined && isSatisfied(wordingRule);
+
   return state;
 }
 
@@ -729,14 +815,8 @@ export function matchesQuestionnaireRule(
   const fields = new Map(
     definition.steps.flatMap((step) => step.fields).map((field) => [field.id, field]),
   );
-  const check = (condition: QuestionnaireFieldCondition) => {
-    const controller = fields.get(condition.fieldId);
-    return (
-      controller !== undefined &&
-      logic.visibleFieldIds.has(controller.id) &&
-      isQuestionnaireConditionSatisfied(condition, controller, logic.answers[controller.id])
-    );
-  };
+  const check = (condition: QuestionnaireFieldCondition) =>
+    isConditionMet(condition, fields, logic);
   const conditions = getQuestionnaireRuleConditions(rule);
   return getQuestionnaireRuleMatch(rule) === "any"
     ? conditions.some(check)
@@ -744,6 +824,7 @@ export function matchesQuestionnaireRule(
 }
 
 export type QuestionnaireRuleLocation =
+  | { kind: "alternateWording" }
   | { kind: "stepVisible"; stepIndex: number }
   | { kind: "stepEnd"; stepIndex: number }
   | { kind: "fieldVisible"; stepIndex: number; fieldIndex: number }
@@ -779,10 +860,13 @@ export function forEachQuestionnaireRule(
     });
     emit({ kind: "stepEnd", stepIndex }, step.endWhen);
   });
+  emit({ kind: "alternateWording" }, definition.alternateWording?.when);
 }
 
 export function getQuestionnaireRulePath(location: QuestionnaireRuleLocation): PropertyKey[] {
   switch (location.kind) {
+    case "alternateWording":
+      return ["alternateWording", "when"];
     case "stepVisible":
       return ["steps", location.stepIndex, "visibleWhen"];
     case "stepEnd":
@@ -820,7 +904,8 @@ function keepValidConditions(
   const conditions = getQuestionnaireRuleConditions(rule);
   const valid = conditions.filter(
     (condition) =>
-      getQuestionnaireConditionIssue(condition, controllers.get(condition.fieldId)) === null,
+      getQuestionnaireConditionIssue(condition, controllers.get(condition.fieldId), controllers) ===
+      null,
   );
   if (valid.length === conditions.length) return rule;
   return createQuestionnaireRule(valid, getQuestionnaireRuleMatch(rule));
@@ -867,7 +952,12 @@ export function clearInvalidQuestionnaireConditions<T extends QuestionnaireDefin
     return clean(step, "endWhen");
   });
 
-  return changed ? ({ ...definition, steps } as T) : definition;
+  const alternateWording =
+    definition.alternateWording && clean(definition.alternateWording, "when");
+
+  return changed
+    ? ({ ...definition, steps, ...(alternateWording ? { alternateWording } : {}) } as T)
+    : definition;
 }
 
 export type QuestionnaireDescribedCondition = {
@@ -885,6 +975,7 @@ function describeConditionValues(
   controller: QuestionnaireField,
   condition: QuestionnaireFieldCondition,
   otherLabel: (field: QuestionnaireChoiceField) => string,
+  fields: QuestionnaireFieldLookup,
 ): Pick<QuestionnaireDescribedCondition, "valueKind" | "values"> {
   const kind = getQuestionnaireConditionValueKind(controller, condition.operator);
   const list = Array.isArray(condition.value)
@@ -894,6 +985,12 @@ function describeConditionValues(
       : [condition.value];
 
   if (kind === "none") return { valueKind: "none", values: [] };
+  if (kind === "field") {
+    return {
+      valueKind: "text",
+      values: list.map((item) => fields.get(String(item))?.label ?? String(item)),
+    };
+  }
   if (controller.type === "boolean") {
     return {
       valueKind: "text",
@@ -937,7 +1034,7 @@ export function describeQuestionnaireRule(
         {
           fieldLabel: controller.label,
           operator: condition.operator,
-          ...describeConditionValues(controller, condition, otherLabel),
+          ...describeConditionValues(controller, condition, otherLabel, fields),
         },
       ];
     }),

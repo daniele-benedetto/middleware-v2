@@ -717,6 +717,10 @@ export const cmsIt = {
             label: "Termina il questionario dopo questo step se…",
             always: "Prosegui sempre",
           },
+          alternateWording: {
+            label: "Usa i testi alternativi se…",
+            always: "Mai: si vedono i testi normali",
+          },
           filter: {
             label: "Filtra le risposte",
             always: "Tutte le risposte",
@@ -763,6 +767,8 @@ export const cmsIt = {
           alreadySubmittedMessage: "Messaggio gia inviato",
           closedTitle: "Titolo chiusura",
           closedMessage: "Messaggio chiusura",
+          earlyEndTitle: "Titolo per chi termina in anticipo",
+          earlyEndMessage: "Messaggio per chi termina in anticipo (sostituisce riepilogo e invio)",
           resultsTitle: "Titolo risultati",
           resultsEmptyMessage: "Messaggio risultati vuoti",
           completionCtaLabel: "Etichetta CTA finale",
@@ -771,6 +777,12 @@ export const cmsIt = {
         sectionsAriaLabel: "Sezioni del questionario",
         overview: "Panoramica",
         copyAndPrivacy: "Testi e privacy",
+        alternateWording: {
+          title: "Testi alternativi",
+          kicker: "Stesse domande, altre parole",
+          hint: "Chi soddisfa la condizione vede questi testi. Domande, opzioni e risultati restano gli stessi. Lascia vuoto per usare il testo normale.",
+          unchanged: "Uguale al testo normale",
+        },
         settingsTitle: "Impostazioni del questionario",
         untitledStep: "Step senza titolo",
         stepTitle: "Titolo dello step",

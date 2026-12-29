@@ -16,7 +16,7 @@ export function QuestionnaireInviteHomeBlock({
     <HomeFeatureBlock
       titleId={`questionnaire-invite-title-${block.id}`}
       variant={invite.homeVariant}
-      meta={[text.kicker, text.minutesLabel(invite.estimatedMinutes)]}
+      meta={[text.kicker]}
       title={invite.title}
       titleStyled={invite.titleStyled}
       lede={invite.description ?? text.fallbackLede}

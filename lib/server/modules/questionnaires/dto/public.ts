@@ -15,6 +15,7 @@ export const QUESTIONNAIRE_ANALYSIS_TIMEZONE = "Europe/Rome" as const;
 export const publicQuestionnaireDtoSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
+  titleStyled: issueTitleStyledSchema.nullable(),
   slug: z.string(),
   descriptionRich: z.unknown().nullable(),
   definition: questionnaireDefinitionSchema,

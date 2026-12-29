@@ -19,7 +19,6 @@ export const publicQuestionnaireInviteDtoSchema = z.object({
   slug: z.string(),
   description: z.string().nullable(),
   homeVariant: questionnaireHomeVariantSchema,
-  estimatedMinutes: z.number().int().min(1),
   firstQuestion: publicQuestionnaireInviteQuestionDtoSchema.nullable(),
 });
 

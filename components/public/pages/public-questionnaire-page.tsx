@@ -25,7 +25,7 @@ import { PublicSystemScreen } from "@/components/public/system-screen";
 import { i18n } from "@/lib/i18n/public";
 import {
   getFirstInvalidStepIndex,
-  getQuestionnaireProgress,
+  getQuestionnaireEarlyEnd,
   getQuestionnaireReviewSections,
   getResumeStop,
   getStepAnswerErrors,
@@ -44,7 +44,13 @@ import type {
 } from "@/lib/questionnaires/flow";
 import type { PublicQuestionnaireDto } from "@/lib/server/modules/questionnaires/dto/public";
 
-type QuestionnairePhase = "intro" | "form" | "submitted" | "already-submitted" | "closed";
+type QuestionnairePhase =
+  | "intro"
+  | "form"
+  | "ended-early"
+  | "submitted"
+  | "already-submitted"
+  | "closed";
 type FieldErrors = Record<string, QuestionnaireAnswerError>;
 
 function getTrpcErrorCode(error: unknown) {
@@ -119,8 +125,8 @@ export function PublicQuestionnairePage({
     () => getVisibleQuestionnaireSteps(definition, answers),
     [definition, answers],
   );
-  const progress = useMemo(
-    () => getQuestionnaireProgress(definition, answers),
+  const earlyEnd = useMemo(
+    () => getQuestionnaireEarlyEnd(definition, answers),
     [definition, answers],
   );
   const position =
@@ -280,6 +286,11 @@ export function PublicQuestionnairePage({
 
   const next = () => {
     if (!validateCurrentStep()) return;
+    if (currentStep && earlyEnd?.stepIndex === currentStep.stepIndex) {
+      setPhase("ended-early");
+      window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
     const nextStep = visibleSteps[position + 1];
     if (editing || !nextStep) goToReview();
     else goTo(nextStep.stepIndex);
@@ -359,6 +370,18 @@ export function PublicQuestionnairePage({
     );
   }
 
+  if (phase === "ended-early" && earlyEnd) {
+    return (
+      <QuestionnaireThankYou
+        title={earlyEnd.title}
+        message={earlyEnd.message}
+        actionHref={completionHref}
+        actionLabel={completionLabel}
+        back={{ label: definition.copy.backLabel, onClick: () => setPhase("form") }}
+      />
+    );
+  }
+
   if (phase === "intro") {
     return (
       <QuestionnaireIntro
@@ -387,10 +410,12 @@ export function PublicQuestionnairePage({
       <QuestionnaireProgressHeader
         label={definition.copy.progressLabel}
         position={
-          currentStep ? text.progressLabel(position + 1, visibleSteps.length) : text.review.title
+          currentStep
+            ? text.progressLabel(currentStep.stepIndex + 1, definition.steps.length)
+            : text.review.title
         }
-        answered={progress.answered}
-        total={progress.total}
+        completedSections={currentStep ? currentStep.stepIndex : definition.steps.length}
+        totalSections={definition.steps.length}
       />
       <form
         noValidate

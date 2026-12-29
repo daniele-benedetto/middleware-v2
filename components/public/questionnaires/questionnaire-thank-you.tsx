@@ -5,6 +5,7 @@ import {
   primaryCtaClass,
   questionnaireColumnClass,
   questionnaireType,
+  secondaryCtaClass,
 } from "@/components/public/questionnaires/questionnaire-ui";
 import { cn } from "@/lib/utils";
 
@@ -13,11 +14,13 @@ export function QuestionnaireThankYou({
   message,
   actionHref,
   actionLabel,
+  back,
 }: {
   title: string;
   message: string;
   actionHref: string;
   actionLabel: string;
+  back?: { label: string; onClick: () => void };
 }) {
   return (
     <main
@@ -39,11 +42,16 @@ export function QuestionnaireThankYou({
             {message}
           </p>
         ) : null}
-        <div className="mt-10">
+        <div className="mt-10 flex flex-wrap items-center gap-3">
           <PublicLink href={actionHref} className={primaryCtaClass}>
             {actionLabel}
             <ArrowRight className="size-4" aria-hidden />
           </PublicLink>
+          {back ? (
+            <button type="button" className={secondaryCtaClass} onClick={back.onClick}>
+              {back.label}
+            </button>
+          ) : null}
         </div>
       </section>
     </main>

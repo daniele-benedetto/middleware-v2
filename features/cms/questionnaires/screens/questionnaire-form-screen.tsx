@@ -29,6 +29,7 @@ import {
   getStyledTitlePlainText,
   hasStyledTitleFormatting,
 } from "@/components/cms/primitives";
+import { QuestionnaireAlternateWordingEditor } from "@/features/cms/questionnaires/components/questionnaire-alternate-wording-editor";
 import { QuestionnaireChoiceOtherSettings } from "@/features/cms/questionnaires/components/questionnaire-choice-other-settings";
 import { CmsQuestionnaireFormLoading } from "@/features/cms/questionnaires/components/questionnaire-form-loading";
 import { QuestionnaireGridSettings } from "@/features/cms/questionnaires/components/questionnaire-grid-settings";
@@ -104,9 +105,13 @@ const questionnaireHomeVariantOptions = [
   { value: "default", labelKey: "homeVariantDefault" },
 ] as const;
 type FieldType = (typeof fieldTypes)[number];
-type QuestionnaireEditorSection = "overview" | "copy" | string;
+type QuestionnaireEditorSection = "overview" | "copy" | "alternateWording" | string;
 
-const emptyCopy: QuestionnaireCopy = { ...i18n.cms.forms.resources.questionnaires.defaultCopy };
+const emptyCopy: QuestionnaireCopy = {
+  earlyEndTitle: "",
+  earlyEndMessage: "",
+  ...i18n.cms.forms.resources.questionnaires.defaultCopy,
+};
 
 function newField(type: FieldType): QuestionnaireField {
   const base = {
@@ -551,6 +556,11 @@ function QuestionnaireFormContent({
               label={text.copyAndPrivacy}
               onClick={() => setActiveSection("copy")}
             />
+            <EditorNavButton
+              active={activeSection === "alternateWording"}
+              label={text.alternateWording.title}
+              onClick={() => setActiveSection("alternateWording")}
+            />
           </nav>
           <div className="flex min-h-0 flex-1 flex-col border-t border-foreground pt-4">
             <div className="mb-2 flex items-center justify-between gap-2">
@@ -770,6 +780,15 @@ function QuestionnaireFormContent({
                 </CmsFormField>
               ))}
             </section>
+          ) : null}
+          {activeSection === "alternateWording" ? (
+            <QuestionnaireAlternateWordingEditor
+              definition={definition}
+              disabled={locked}
+              onChange={(alternateWording) =>
+                updateDefinition((current) => ({ ...current, alternateWording }))
+              }
+            />
           ) : null}
           {activeStep ? (
             <StepCanvas

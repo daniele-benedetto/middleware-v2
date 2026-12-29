@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatAnswerForReview,
-  getEstimatedMinutes,
   getFirstInvalidStepIndex,
   getQuestionnaireProgress,
   getQuestionnaireReviewSections,
@@ -387,48 +386,6 @@ describe("getResumeStop", () => {
   });
 });
 
-describe("getEstimatedMinutes", () => {
-  const repeat = (count: number, field: FieldInput) => Array.from({ length: count }, () => field);
-  const boolean = { type: "boolean", trueLabel: "Si", falseLabel: "No" };
-
-  it("never goes below one minute", () => {
-    expect(getEstimatedMinutes(defineQuestionnaire([]))).toBe(1);
-    expect(getEstimatedMinutes(defineQuestionnaire([[boolean]]))).toBe(1);
-  });
-
-  it("weights open answers much more than quick ones", () => {
-    const quick = getEstimatedMinutes(defineQuestionnaire([repeat(10, boolean)]));
-    const open = getEstimatedMinutes(defineQuestionnaire([repeat(10, { type: "textarea" })]));
-
-    expect(quick).toBe(1);
-    expect(open).toBe(10);
-  });
-
-  it("counts a little reading time for information fields", () => {
-    expect(getEstimatedMinutes(defineQuestionnaire([repeat(30, { type: "information" })]))).toBe(4);
-  });
-
-  it("grows with the number of options of a choice question", () => {
-    const options = (count: number) =>
-      Array.from({ length: count }, () => ({ id: id(), label: "Opzione" }));
-    const choices = (count: number) =>
-      Array.from({ length: 10 }, () => ({ type: "singleChoice", options: options(count) }));
-    const few = defineQuestionnaire([choices(2)]);
-    const many = defineQuestionnaire([choices(10)]);
-
-    expect(getEstimatedMinutes(many)).toBeGreaterThan(getEstimatedMinutes(few));
-  });
-
-  it("sums fields across steps", () => {
-    const definition = defineQuestionnaire([
-      repeat(2, { type: "textarea" }),
-      repeat(3, { type: "text" }),
-    ]);
-
-    expect(getEstimatedMinutes(definition)).toBe(3);
-  });
-});
-
 describe("conditional questions", () => {
   const yes = { type: "boolean", trueLabel: "Si", falseLabel: "No" };
   const controllerId = id();
@@ -521,22 +478,6 @@ describe("conditional questions", () => {
     expect(getResumeStop(definition, { answers: hidden })).toBe(2);
     expect(getResumeStop(definition, { answers: { [controllerId]: true }, stepIndex: 2 })).toBe(1);
     expect(getResumeStop(definition, { answers: { [controllerId]: true } })).toBe(1);
-  });
-
-  it("weighs conditional questions for half in the estimate", () => {
-    const repeat = (field: FieldInput) => Array.from({ length: 10 }, () => field);
-    const always = defineQuestionnaire([[{ ...yes, id: id() }], repeat({ type: "textarea" })]);
-    const sourceId = id();
-    const conditional = defineQuestionnaire([
-      [{ ...yes, id: sourceId }],
-      repeat({
-        type: "textarea",
-        visibleWhen: { fieldId: sourceId, operator: "equals", value: true },
-      }),
-    ]);
-
-    expect(getEstimatedMinutes(always)).toBe(10);
-    expect(getEstimatedMinutes(conditional)).toBe(5);
   });
 });
 

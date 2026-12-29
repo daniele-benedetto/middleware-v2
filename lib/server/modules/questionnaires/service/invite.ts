@@ -1,6 +1,5 @@
 import "server-only";
 
-import { getEstimatedMinutes } from "@/lib/questionnaires/flow";
 import { extractPlainText } from "@/lib/rich-text/plain-text";
 import { issueTitleStyledSchema } from "@/lib/server/modules/issues/schema";
 import {
@@ -39,7 +38,6 @@ export function toPublicQuestionnaireInvite(
     slug: record.slug,
     description: extractPlainText(record.descriptionRich)?.trim() || null,
     homeVariant: homeVariant.data,
-    estimatedMinutes: getEstimatedMinutes(definition.data),
     firstQuestion: toQuestionnaireInviteQuestion(definition.data),
   };
 }

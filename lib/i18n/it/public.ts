@@ -316,7 +316,6 @@ export const publicIt = {
   questionnaireInvite: {
     kicker: "Questionario",
     fallbackLede: "Un’inchiesta si fa con chi le cose le vive. Ci servono anche le tue risposte.",
-    minutesLabel: (minutes: number) => `Circa ${minutes} minuti`,
     moreOptions: (count: number) =>
       count === 1 ? "e un’altra opzione" : `e altre ${count} opzioni`,
   },
@@ -371,17 +370,13 @@ export const publicIt = {
     closedCode: "Fine",
     privacyLinkLabel: "Informativa privacy",
     progressSavedNotice:
-      "Quello che scrivi viene salvato in forma anonima mentre compili, anche se non arrivi in fondo.",
+      "Quello che scrivi viene salvato mentre compili, anche se non arrivi in fondo.",
     characterCount: (current: number, maximum: number) => `${current} / ${maximum}`,
     scaleEnd: (value: number, label: string) => `${value} · ${label}`,
-    introMeta: (minutes: number, sections: number) =>
-      `${minutes} minuti · ${sections === 1 ? "1 sezione" : `${sections} sezioni`}`,
     resumeCta: "Riprendi",
     restartCta: "Ricomincia",
     startCta: "Inizia",
     progressLabel: (current: number, total: number) => `Sezione ${current} di ${total}`,
-    questionProgress: (answered: number, total: number) =>
-      total === 1 ? `${answered} di 1 domanda` : `${answered} di ${total} domande`,
     other: {
       inputLabel: (label: string) => `${label}: specifica la risposta`,
       placeholder: "Specifica la risposta",
@@ -438,6 +433,7 @@ export const publicIt = {
       lessThan: "è minore di",
       lessThanOrEqual: "è minore o uguale a",
       between: "è compresa tra",
+      greaterThanField: "è maggiore della risposta a",
       answered: "ha una risposta",
       notAnswered: "non ha una risposta",
     },

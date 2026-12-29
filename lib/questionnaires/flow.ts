@@ -1,4 +1,5 @@
 import { i18n } from "@/lib/i18n";
+import { rewordField, rewordStep } from "@/lib/questionnaires/alternate-wording";
 import {
   createQuestionnaireStepAnswersSchema,
   getQuestionnaireOtherLabel,
@@ -42,30 +43,6 @@ type AnswerIssue = {
   minimum?: unknown;
   maximum?: unknown;
 };
-
-const estimatedSecondsByFieldType: Record<QuestionnaireField["type"], number> = {
-  information: 8,
-  boolean: 5,
-  consent: 8,
-  scale: 6,
-  singleChoice: 8,
-  multipleChoice: 12,
-  date: 10,
-  datetime: 15,
-  integer: 12,
-  decimal: 12,
-  email: 15,
-  phone: 15,
-  url: 20,
-  text: 20,
-  textarea: 60,
-  grid: 6,
-};
-const estimatedSecondsPerChoiceOption = 1.5;
-const estimatedSecondsPerGridRow = 6;
-const maxWeightedChoiceOptions = 12;
-
-const conditionalFieldWeight = 0.5;
 
 const validation = i18n.public.questionnaire.validation;
 const reviewText = i18n.public.questionnaire.review;
@@ -290,11 +267,15 @@ function getVisibleSteps(
   definition: QuestionnaireDefinition,
   logic: QuestionnaireLogicState,
 ): VisibleQuestionnaireStep[] {
+  const texts = logic.usesAlternateWording ? definition.alternateWording?.texts : undefined;
+
   return definition.steps.flatMap((step, stepIndex) => {
     const fields = step.fields
       .filter((field) => logic.visibleFieldIds.has(field.id))
-      .map((field) => toPresentedField(field, logic));
-    return fields.length > 0 ? [{ step, stepIndex, fields }] : [];
+      .map((field) => toPresentedField(field, logic))
+      .map((field) => (texts ? rewordField(field, texts) : field));
+    if (fields.length === 0) return [];
+    return [{ step: texts ? rewordStep(step, texts) : step, stepIndex, fields }];
   });
 }
 
@@ -440,26 +421,16 @@ export function getQuestionnaireReviewSections(
   );
 }
 
-function estimatedFieldSeconds(field: QuestionnaireField) {
-  const base = estimatedSecondsByFieldType[field.type];
-  if (field.type === "grid") return base + field.rows.length * estimatedSecondsPerGridRow;
-  const seconds =
-    field.type === "singleChoice" || field.type === "multipleChoice"
-      ? base +
-        Math.min(field.options.length + (field.allowOther ? 1 : 0), maxWeightedChoiceOptions) *
-          estimatedSecondsPerChoiceOption
-      : base;
-  return seconds;
-}
-
-export function getEstimatedMinutes(definition: QuestionnaireDefinition): number {
-  const seconds = definition.steps
-    .flatMap((step) =>
-      step.fields.map((field) => {
-        const conditional = step.visibleWhen !== undefined || field.visibleWhen !== undefined;
-        return estimatedFieldSeconds(field) * (conditional ? conditionalFieldWeight : 1);
-      }),
-    )
-    .reduce((total, seconds) => total + seconds, 0);
-  return Math.max(1, Math.round(seconds / 60));
+export function getQuestionnaireEarlyEnd(
+  definition: QuestionnaireDefinition,
+  answers: QuestionnaireAnswerValues,
+): { stepIndex: number; title: string; message: string } | null {
+  const { earlyEndTitle, earlyEndMessage, successTitle } = definition.copy;
+  const { endedAtStepIndex } = resolveQuestionnaireLogic(definition, answers);
+  if (!earlyEndMessage || endedAtStepIndex === null) return null;
+  return {
+    stepIndex: endedAtStepIndex,
+    title: earlyEndTitle || successTitle,
+    message: earlyEndMessage,
+  };
 }

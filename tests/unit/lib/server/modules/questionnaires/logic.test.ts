@@ -645,3 +645,28 @@ describe("questionnaire rules", () => {
     ).toBe(1);
   });
 });
+
+describe("comparison between two numeric answers", () => {
+  const rule = { fieldId: ids.hours, operator: "greaterThanField" as const, value: ids.age };
+
+  it("holds only when both numbers are answered and the first is greater", () => {
+    expect(isShown(rule, { [ids.hours]: 40, [ids.age]: 36 })).toBe(true);
+    expect(isShown(rule, { [ids.hours]: 36, [ids.age]: 36 })).toBe(false);
+    expect(isShown(rule, { [ids.hours]: 40 })).toBe(false);
+    expect(isShown(rule, { [ids.age]: 36 })).toBe(false);
+  });
+
+  it("accepts only another known numeric field", () => {
+    const issue = (value: string) =>
+      getQuestionnaireConditionIssue({ ...rule, value }, field(ids.hours), fieldsById);
+    expect(issue(ids.age)).toBeNull();
+    expect(issue(ids.hours)).not.toBeNull();
+    expect(issue(ids.color)).not.toBeNull();
+    expect(issue(uuid(999))).not.toBeNull();
+  });
+
+  it("describes the compared question by its label", () => {
+    const described = describeQuestionnaireRule(rule, fieldsById, getQuestionnaireOtherLabel);
+    expect(described.conditions[0].values).toEqual([field(ids.age).label]);
+  });
+});

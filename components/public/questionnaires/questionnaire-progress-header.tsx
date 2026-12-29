@@ -1,20 +1,18 @@
 import { questionnaireColumnClass } from "@/components/public/questionnaires/questionnaire-ui";
-import { i18n } from "@/lib/i18n/public";
 import { cn } from "@/lib/utils";
 
 export function QuestionnaireProgressHeader({
   label,
   position,
-  answered,
-  total,
+  completedSections,
+  totalSections,
 }: {
   label: string;
   position: string;
-  answered: number;
-  total: number;
+  completedSections: number;
+  totalSections: number;
 }) {
-  const questionProgress = i18n.public.questionnaire.questionProgress(answered, total);
-  const percentage = total > 0 ? (answered / total) * 100 : 0;
+  const percentage = totalSections > 0 ? (completedSections / totalSections) * 100 : 0;
 
   return (
     <header className="sticky top-0 z-40 bg-background">
@@ -24,10 +22,10 @@ export function QuestionnaireProgressHeader({
         </p>
         <div
           aria-label={label || position}
-          aria-valuemax={Math.max(total, 1)}
+          aria-valuemax={Math.max(totalSections, 1)}
           aria-valuemin={0}
-          aria-valuenow={answered}
-          aria-valuetext={`${questionProgress} · ${position}`}
+          aria-valuenow={completedSections}
+          aria-valuetext={position}
           className="mt-2 h-1 bg-foreground/15"
           role="progressbar"
         >

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { ApiError } from "@/lib/server/http/api-error";
+import { issueTitleStyledSchema } from "@/lib/server/modules/issues/schema";
 import { publicQuestionnairesRepository } from "@/lib/server/modules/questionnaires/repository/public";
 import { questionnaireDefinitionSchema } from "@/lib/server/modules/questionnaires/schema";
 import { toPublicQuestionnaireInvite } from "@/lib/server/modules/questionnaires/service/invite";
@@ -23,6 +24,7 @@ export const publicQuestionnairesService = {
     return {
       id: questionnaire.id,
       title: questionnaire.title,
+      titleStyled: issueTitleStyledSchema.nullable().catch(null).parse(questionnaire.titleStyled),
       slug: questionnaire.slug,
       descriptionRich: questionnaire.descriptionRich,
       definition: definition.data,

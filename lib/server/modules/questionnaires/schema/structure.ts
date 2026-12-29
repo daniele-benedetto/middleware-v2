@@ -3,6 +3,7 @@ import type { QuestionnaireDefinition } from "@/lib/server/modules/questionnaire
 export function toQuestionnaireStructure(definition: QuestionnaireDefinition) {
   return {
     version: definition.version,
+    alternateWording: definition.alternateWording,
     steps: definition.steps.map((step) => ({
       ...step,
       fields: step.fields.map((field) => {

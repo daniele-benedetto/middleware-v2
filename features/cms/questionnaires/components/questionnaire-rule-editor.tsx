@@ -22,6 +22,7 @@ import {
   getQuestionnaireOtherLabel,
   getQuestionnaireRuleConditions,
   getQuestionnaireRuleMatch,
+  listQuestionnaireComparableFields,
   QUESTIONNAIRE_OTHER_OPTION_ID,
   QUESTIONNAIRE_RULE_MAX_CONDITIONS,
   type QuestionnaireConditionOperator,
@@ -46,6 +47,7 @@ type Props = {
 };
 
 const shared = i18n.cms.forms.resources.questionnaires.rules;
+const untitledQuestion = i18n.cms.forms.resources.questionnaires.untitledQuestion;
 const operatorLabels = i18n.public.questionnaireRules.operators;
 const dateOperatorLabels: Partial<Record<QuestionnaireConditionOperator, string>> =
   i18n.public.questionnaireRules.dateOperators;
@@ -123,6 +125,7 @@ function DraftInput({ id, type, value, disabled, min, max, step, onCommit }: Dra
 type ValueEditorProps = {
   id: string;
   source: QuestionnaireConditionSourceField;
+  comparableFields: QuestionnaireConditionSourceField[];
   condition: QuestionnaireFieldCondition;
   disabled: boolean;
   onCommit: (value: QuestionnaireConditionValue) => boolean;
@@ -140,7 +143,14 @@ function fromInputValue(source: QuestionnaireConditionSourceField, text: string)
   return Number(text);
 }
 
-function ConditionValueEditor({ id, source, condition, disabled, onCommit }: ValueEditorProps) {
+function ConditionValueEditor({
+  id,
+  source,
+  comparableFields,
+  condition,
+  disabled,
+  onCommit,
+}: ValueEditorProps) {
   const kind = getQuestionnaireConditionValueKind(source, condition.operator);
   const { value } = condition;
 
@@ -163,6 +173,20 @@ function ConditionValueEditor({ id, source, condition, disabled, onCommit }: Val
         value={typeof value === "string" ? value : ""}
         disabled={disabled}
         options={getOptionChoices(source)}
+        onValueChange={(next) => onCommit(next)}
+      />
+    );
+  }
+
+  if (kind === "field") {
+    return (
+      <CmsSelect
+        value={typeof value === "string" ? value : ""}
+        disabled={disabled}
+        options={comparableFields.map((field) => ({
+          value: field.id,
+          label: field.label || untitledQuestion,
+        }))}
         onValueChange={(next) => onCommit(next)}
       />
     );
@@ -254,10 +278,13 @@ function ConditionValueEditor({ id, source, condition, disabled, onCommit }: Val
 }
 
 export function QuestionnaireRuleEditor({ id, rule, sources, disabled, text, onChange }: Props) {
-  const untitled = i18n.cms.forms.resources.questionnaires.untitledQuestion;
   const conditions = getQuestionnaireRuleConditions(rule);
   const match = rule ? getQuestionnaireRuleMatch(rule) : "all";
-  const sourceOptions = sources.map((item) => ({ value: item.id, label: item.label || untitled }));
+  const sourceOptions = sources.map((item) => ({
+    value: item.id,
+    label: item.label || untitledQuestion,
+  }));
+  const sourcesById = new Map(sources.map((source) => [source.id, source]));
   const firstCondition = sources
     .map((source) => createQuestionnaireCondition(source))
     .find((condition) => condition !== null);
@@ -268,8 +295,8 @@ export function QuestionnaireRuleEditor({ id, rule, sources, disabled, text, onC
     onChange(createQuestionnaireRule(next, nextMatch));
 
   const replace = (index: number, next: QuestionnaireFieldCondition) => {
-    const source = sources.find((item) => item.id === next.fieldId);
-    if (getQuestionnaireConditionIssue(next, source) !== null) return false;
+    const source = sourcesById.get(next.fieldId);
+    if (getQuestionnaireConditionIssue(next, source, sourcesById) !== null) return false;
     commit(conditions.map((item, itemIndex) => (itemIndex === index ? next : item)));
     return true;
   };
@@ -300,6 +327,10 @@ export function QuestionnaireRuleEditor({ id, rule, sources, disabled, text, onC
         if (!source) return null;
         const rowId = `${id}-condition-${index}`;
         const kind = getQuestionnaireConditionValueKind(source, condition.operator);
+        const comparableFields = listQuestionnaireComparableFields(source, sources);
+        const operators = getQuestionnaireConditionOperators(source).filter(
+          (operator) => operator !== "greaterThanField" || comparableFields.length > 0,
+        );
 
         return (
           <div
@@ -323,7 +354,7 @@ export function QuestionnaireRuleEditor({ id, rule, sources, disabled, text, onC
               <CmsSelect
                 value={condition.operator}
                 disabled={disabled}
-                options={getQuestionnaireConditionOperators(source).map((operator) => ({
+                options={operators.map((operator) => ({
                   value: operator,
                   label: getOperatorLabel(source, operator),
                 }))}
@@ -333,6 +364,8 @@ export function QuestionnaireRuleEditor({ id, rule, sources, disabled, text, onC
                     source,
                     operator,
                     condition.value,
+                    undefined,
+                    sources,
                   );
                   replace(
                     index,
@@ -353,6 +386,7 @@ export function QuestionnaireRuleEditor({ id, rule, sources, disabled, text, onC
                 <ConditionValueEditor
                   id={`${rowId}-value`}
                   source={source}
+                  comparableFields={comparableFields}
                   condition={condition}
                   disabled={disabled}
                   onCommit={(value) => replace(index, { ...condition, value })}

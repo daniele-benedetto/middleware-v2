@@ -1,4 +1,4 @@
-import { ArrowRight, Clock3, RotateCcw } from "lucide-react";
+import { ArrowRight, RotateCcw } from "lucide-react";
 
 import { PublicLink } from "@/components/public/public-link";
 import { QuestionnaireActionsSkeleton } from "@/components/public/questionnaires/questionnaire-skeleton";
@@ -10,11 +10,14 @@ import {
   secondaryCtaClass,
 } from "@/components/public/questionnaires/questionnaire-ui";
 import { PublicRichText } from "@/components/public/rich-text";
+import { StyledTitle } from "@/components/public/styled-title";
 import { i18n } from "@/lib/i18n/public";
-import { getEstimatedMinutes } from "@/lib/questionnaires/flow";
 import { cn } from "@/lib/utils";
 
 import type { PublicQuestionnaireDto } from "@/lib/server/modules/questionnaires/dto/public";
+
+const introTextClass =
+  "max-w-[60ch] font-editorial text-[clamp(18px,2.4vw,20px)] leading-[1.55] text-body-text";
 
 function QuestionnaireIntroActions({
   isLoading,
@@ -94,8 +97,6 @@ export function QuestionnaireIntro({
   onStart: (restoreDraft: boolean) => void;
 }) {
   const { definition } = questionnaire;
-  const text = i18n.public.questionnaire;
-  const estimatedMinutes = getEstimatedMinutes(definition);
 
   return (
     <main
@@ -106,17 +107,16 @@ export function QuestionnaireIntro({
       <section className={questionnaireColumnClass}>
         <div data-page-reveal="body">
           <h1 className="max-w-[14ch] font-heading text-[clamp(40px,9vw,72px)] leading-[0.9] font-black tracking-[-0.05em] text-foreground">
-            {questionnaire.title}
+            <StyledTitle title={questionnaire.title} titleStyled={questionnaire.titleStyled} />
           </h1>
           {questionnaire.descriptionRich ? (
-            <PublicRichText value={questionnaire.descriptionRich} className="mt-8 max-w-[60ch]" />
+            <PublicRichText
+              value={questionnaire.descriptionRich}
+              className={cn(introTextClass, "mt-8")}
+            />
           ) : null}
-          <p className={cn(questionnaireType.meta, "mt-6 flex items-center gap-1.5 text-muted")}>
-            <Clock3 className="size-3.5 shrink-0 text-accent" aria-hidden />
-            {text.introMeta(estimatedMinutes, definition.steps.length)}
-          </p>
           {definition.copy.introduction ? (
-            <p className="mt-6 max-w-[60ch] font-editorial text-[clamp(18px,2.4vw,20px)] leading-[1.55] whitespace-pre-line text-body-text">
+            <p className={cn(introTextClass, "mt-6 whitespace-pre-line")}>
               {definition.copy.introduction}
             </p>
           ) : null}

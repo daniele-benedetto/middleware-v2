@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 const PUBLIC_QUESTIONNAIRE_SELECT = {
   id: true,
   title: true,
+  titleStyled: true,
   slug: true,
   descriptionRich: true,
   definition: true,

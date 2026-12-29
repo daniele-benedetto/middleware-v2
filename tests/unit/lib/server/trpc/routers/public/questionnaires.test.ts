@@ -61,6 +61,7 @@ describe("public questionnaires router", () => {
       id: questionnaireId,
       title: "Questionario",
       slug: "questionario",
+      titleStyled: null,
       descriptionRich: null,
       definition: {
         version: 1,
