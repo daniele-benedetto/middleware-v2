@@ -203,6 +203,13 @@ describe("inchiesta sul lavoro sociale a Modena", () => {
     ).toEqual([]);
   });
 
+  it("asks about motives and satisfaction with a single open question", () => {
+    const motives = definition.steps.find((step) => step.title === "Motivazioni e cambiamenti");
+    expect(motives?.fields.map((field) => field.id)).toEqual(
+      ["soddisfazione", "perche-lavoro", "cosa-cambieresti"].map(fieldId),
+    );
+  });
+
   it("does not limit how many things people would change", () => {
     const changes = multiple("cosa-cambieresti", "compenso", "orari", "carico", "risorse");
     expect(shown({ ...working, ...changes }, "cosa-cambieresti")).toHaveLength(1);
@@ -220,6 +227,15 @@ describe("inchiesta sul lavoro sociale a Modena", () => {
       "telefono",
     ]);
     expect(shown({ ...past, ...multiple("interessi", "niente") }, ...contacts)).toEqual([]);
+  });
+
+  it("invites people to stay in touch in a warm tone", () => {
+    expect(optionLabels("interessi")).toEqual([
+      "Fatemi sapere com’è andata l’inchiesta",
+      "Facciamo due chiacchiere",
+      "Vorrei conoscere altre persone che fanno questo lavoro",
+      "Per ora no",
+    ]);
   });
 
   it("offers to decline an answer only on pay and gender", () => {
