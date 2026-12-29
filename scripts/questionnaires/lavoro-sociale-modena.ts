@@ -10,7 +10,7 @@ import {
 
 import type { ChoiceSettings, Field, OptionEntry, Rule, Step } from "./builder.ts";
 
-export const LAVORO_SOCIALE_V8_SLUG = "lavoro-sociale-modena-v8";
+export const LAVORO_SOCIALE_SLUG = "lavoro-sociale-modena";
 
 const {
   stableId,
@@ -230,9 +230,9 @@ function activitySection(): Step {
         ["civile", "Servizio civile"],
         ["tirocinio", "Tirocinio o stage"],
       ]),
-      text("livello", "Qual è il tuo livello di inquadramento?", 60, {
+      text("livello", "Che contratto hai, e con quale inquadramento e livello?", 300, {
         description:
-          "Per esempio C1 o D2. Lo trovi in busta paga. Se non lo sai, scrivi «Non lo so».",
+          "Per esempio: contratto delle cooperative sociali, educatrice, livello D2. Lo trovi in busta paga. Se non lo sai, scrivi «Non lo so».",
         required: true,
         visibleWhen: isOneOf("contratto", ...EMPLOYED),
       }),
@@ -814,9 +814,9 @@ const pastFields: Record<string, PastField> = {
   "cosa-fai": { label: "Di cosa ti occupavi?" },
   contratto: { label: "Con quale contratto lavoravi?" },
   livello: {
-    label: "Qual era il tuo livello di inquadramento?",
+    label: "Che contratto avevi, e con quale inquadramento e livello?",
     description:
-      "Per esempio C1 o D2. Era indicato in busta paga. Se non lo sai, scrivi «Non lo so».",
+      "Per esempio: contratto delle cooperative sociali, educatrice, livello D2. Era indicato in busta paga. Se non lo sai, scrivi «Non lo so».",
   },
   assicurazione: { label: "Avevi un’assicurazione?" },
   dipendenti: { label: "Quanti dipendenti aveva l’organizzazione?" },
@@ -929,7 +929,7 @@ function createPastTexts(): Record<string, AlternateText> {
   ]);
 }
 
-export function buildLavoroSocialeV8Definition() {
+export function buildLavoroSocialeDefinition() {
   return {
     version: 1,
     copy: {
@@ -966,26 +966,26 @@ export function buildLavoroSocialeV8Definition() {
   };
 }
 
-export const LAVORO_SOCIALE_V8_DESCRIPTION =
+export const LAVORO_SOCIALE_DESCRIPTION =
   "Lavori, o hai lavorato, nel sociale a Modena? In una cooperativa, in un servizio pubblico o in un’associazione, anche con volontariato, servizio civile o tirocinio: questo questionario è per te.";
 
-export const lavoroSocialeV8Questionnaire = {
+export const lavoroSocialeQuestionnaire = {
   id: stableId("questionnaire:main"),
   title: "Inchiesta sul lavoro sociale a Modena",
-  slug: LAVORO_SOCIALE_V8_SLUG,
+  slug: LAVORO_SOCIALE_SLUG,
   titleStyled: [
     { text: "Inchiesta sul lavoro ", tone: "default" },
     { text: "sociale", tone: "primary" },
     { text: " a Modena", tone: "default" },
   ],
-  descriptionRich: createDescriptionRich([LAVORO_SOCIALE_V8_DESCRIPTION]),
-  definition: buildLavoroSocialeV8Definition(),
+  descriptionRich: createDescriptionRich([LAVORO_SOCIALE_DESCRIPTION]),
+  definition: buildLavoroSocialeDefinition(),
 };
 
-export function createLavoroSocialeV8Sql() {
-  return createQuestionnaireUpsertSql([lavoroSocialeV8Questionnaire]);
+export function createLavoroSocialeSql() {
+  return createQuestionnaireUpsertSql([lavoroSocialeQuestionnaire]);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.stdout.write(createLavoroSocialeV8Sql());
+  process.stdout.write(createLavoroSocialeSql());
 }

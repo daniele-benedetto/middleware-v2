@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 type ConditionValue = string | string[] | number;
 export type Condition = { fieldId: string; operator: string; value?: ConditionValue };
 export type Rule = Condition | { match: "all" | "any"; conditions: Condition[] };
-type Option = { id: string; label: string; visibleWhen?: Rule; exclusive?: true };
 export type Field = { id: string; type: string; label: string } & Record<string, unknown>;
 export type Step = {
   id: string;
@@ -34,18 +33,8 @@ export type QuestionnaireSeed = {
   titleStyled?: unknown;
 };
 
-type ContactCopy = { question: string; usage: string };
-
-const defaultContactCopy: ContactCopy = {
-  question: "Vuoi che ti ricontattiamo?",
-  usage:
-    "Il tuo recapito sarà utilizzato soltanto per ricontattarti nell'ambito di questa inchiesta.",
-};
-
 const OTHER_OPTION_ID = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const OTHER_KEY = "altro";
-
-export const NO_ANSWER = ["preferisco-non-rispondere", "Preferisco non rispondere"] as const;
 
 export const baseCopy = {
   progressLabel: "Avanzamento",
@@ -65,10 +54,6 @@ export const baseCopy = {
 
 export function allOf(...conditions: Condition[]): Rule {
   return { match: "all", conditions };
-}
-
-export function keysExcept(entries: readonly OptionEntry[], ...excluded: string[]) {
-  return [...entries.map(([key]) => key).filter((key) => !excluded.includes(key)), OTHER_KEY];
 }
 
 export function createQuestionnaireBuilder(namespace: string) {
@@ -100,10 +85,6 @@ export function createQuestionnaireBuilder(namespace: string) {
     return stableId(`step:${key}`);
   }
 
-  function gridItemId(fieldKey: string, kind: "row" | "column", key: string) {
-    return stableId(`${kind}:${fieldKey}:${key}`);
-  }
-
   function optionCondition(operator: string, fieldKey: string, keys: string[]): Condition {
     return {
       fieldId: fieldId(fieldKey),
@@ -122,14 +103,6 @@ export function createQuestionnaireBuilder(namespace: string) {
 
   function includesAny(fieldKey: string, ...keys: string[]) {
     return optionCondition("includesAny", fieldKey, keys);
-  }
-
-  function includesAll(fieldKey: string, ...keys: string[]) {
-    return optionCondition("includesAll", fieldKey, keys);
-  }
-
-  function selectedAtLeast(fieldKey: string, count: number): Condition {
-    return { fieldId: fieldId(fieldKey), operator: "selectedAtLeast", value: count };
   }
 
   function baseField(key: string, type: string, label: string, settings: FieldSettings) {
@@ -187,40 +160,6 @@ export function createQuestionnaireBuilder(namespace: string) {
     return choice("multipleChoice", key, label, entries, settings);
   }
 
-  function piped(
-    type: "singleChoice" | "multipleChoice",
-    key: string,
-    label: string,
-    sourceKey: string,
-    entries: readonly OptionEntry[],
-    otherLabel: string,
-    settings: FieldSettings,
-  ): Field {
-    const options: Option[] = [...entries, [OTHER_KEY, otherLabel] as const].map(
-      ([optionKey, optionLabel]) => ({
-        id: stableId(`option:${key}:${optionKey}`),
-        label: optionLabel,
-        visibleWhen: includesAny(sourceKey, optionKey),
-      }),
-    );
-    return { ...baseField(key, type, label, settings), options };
-  }
-
-  function integer(
-    key: string,
-    label: string,
-    min: number,
-    max: number,
-    settings: FieldSettings = {},
-  ) {
-    return {
-      ...baseField(key, "integer", label, settings),
-      min,
-      max,
-      integerVisualization: "histogram",
-    };
-  }
-
   function decimal(
     key: string,
     label: string,
@@ -257,64 +196,6 @@ export function createQuestionnaireBuilder(namespace: string) {
     };
   }
 
-  function information(key: string, label: string, description?: string): Field {
-    return baseField(key, "information", label, { required: false, description });
-  }
-
-  function grid(
-    key: string,
-    label: string,
-    rows: readonly OptionEntry[],
-    columns: readonly OptionEntry[],
-    settings: FieldSettings = {},
-  ): Field {
-    return {
-      ...baseField(key, "grid", label, settings),
-      rows: rows.map(([rowKey, rowLabel]) => ({
-        id: gridItemId(key, "row", rowKey),
-        label: rowLabel,
-      })),
-      columns: columns.map(([columnKey, columnLabel]) => ({
-        id: gridItemId(key, "column", columnKey),
-        label: columnLabel,
-      })),
-    };
-  }
-
-  function contactStep(copy: ContactCopy = defaultContactCopy): Step {
-    return {
-      id: stepId("contatti"),
-      title: "Rimaniamo in contatto",
-      fields: [
-        single(
-          "ricontatto",
-          copy.question,
-          [
-            ["si", "Sì"],
-            ["no", "No"],
-          ],
-          { required: false },
-        ),
-        single(
-          "canale",
-          "Come preferisci essere ricontattato?",
-          [
-            ["telefono", "Tramite telefono"],
-            ["email", "Tramite e-mail"],
-          ],
-          { visibleWhen: isOneOf("ricontatto", "si") },
-        ),
-        baseField("telefono", "phone", "Numero di telefono", {
-          visibleWhen: isOneOf("canale", "telefono"),
-        }),
-        baseField("email", "email", "Indirizzo e-mail", {
-          visibleWhen: isOneOf("canale", "email"),
-        }),
-        information("uso-recapito", copy.usage),
-      ],
-    };
-  }
-
   return {
     stableId,
     fieldId,
@@ -324,18 +205,11 @@ export function createQuestionnaireBuilder(namespace: string) {
     isOneOf,
     isNoneOf,
     includesAny,
-    includesAll,
-    selectedAtLeast,
     baseField,
     single,
     multiple,
-    piped,
-    integer,
     decimal,
     text,
-    information,
-    grid,
-    contactStep,
   };
 }
 

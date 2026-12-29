@@ -4,19 +4,19 @@ import {
   questionnaireDefinitionSchema,
 } from "@/lib/server/modules/questionnaires/schema/definition";
 import {
-  buildLavoroSocialeV8Definition,
-  createLavoroSocialeV8Sql,
+  buildLavoroSocialeDefinition,
+  createLavoroSocialeSql,
   fieldId,
-  LAVORO_SOCIALE_V8_SLUG,
-  lavoroSocialeV8Questionnaire,
+  LAVORO_SOCIALE_SLUG,
+  lavoroSocialeQuestionnaire,
   optionId,
-} from "@/scripts/questionnaires/lavoro-sociale-modena-v8";
+} from "@/scripts/questionnaires/lavoro-sociale-modena";
 
 import { expectValidSubmission, fillRequired } from "./questionnaire-fixtures";
 
 import type { Answers } from "./questionnaire-fixtures";
 
-const definition = questionnaireDefinitionSchema.parse(buildLavoroSocialeV8Definition());
+const definition = questionnaireDefinitionSchema.parse(buildLavoroSocialeDefinition());
 const fields = definition.steps.flatMap((step) => step.fields);
 const answersSchema = createQuestionnaireAnswersSchema(definition);
 
@@ -42,9 +42,9 @@ const working = single("attivita", "adesso");
 const past = single("attivita", "passato");
 const employed = { ...working, ...single("contratto", "indeterminato") };
 
-describe("inchiesta sul lavoro sociale a Modena v8", () => {
+describe("inchiesta sul lavoro sociale a Modena", () => {
   it("has the agreed title and nine sections", () => {
-    expect(lavoroSocialeV8Questionnaire.title).toBe("Inchiesta sul lavoro sociale a Modena");
+    expect(lavoroSocialeQuestionnaire.title).toBe("Inchiesta sul lavoro sociale a Modena");
     expect(definition.steps.map((step) => step.title)).toEqual([
       "Per cominciare",
       "Il tuo lavoro",
@@ -121,7 +121,8 @@ describe("inchiesta sul lavoro sociale a Modena v8", () => {
     expect(shown(organization("per-conto-mio"), "appalto", "dipendenti", "sindacato")).toEqual([]);
   });
 
-  it("requires the pay grade from employees only", () => {
+  it("asks employees only for contract, role and pay grade in their own words", () => {
+    expect(fields.find((field) => field.id === fieldId("livello"))?.type).toBe("text");
     expect(shown(employed, "livello")).toEqual(["livello"]);
     expect(shown({ ...working, ...single("contratto", "piva") }, "livello")).toEqual([]);
     const answers = fillRequired(definition, employed);
@@ -238,12 +239,12 @@ describe("inchiesta sul lavoro sociale a Modena v8", () => {
   it("promises aggregated results and no publication of open answers", () => {
     expect(definition.copy.introduction).toContain("solo in forma aggregata");
     expect(definition.copy.introduction).toContain("non vengono pubblicate");
-    expect(JSON.stringify(lavoroSocialeV8Questionnaire)).not.toMatch(/anonim/i);
+    expect(JSON.stringify(lavoroSocialeQuestionnaire)).not.toMatch(/anonim/i);
   });
 
   it("creates a draft upsert for its own slug", () => {
-    const sql = createLavoroSocialeV8Sql();
-    expect(sql).toContain(`'${LAVORO_SOCIALE_V8_SLUG}'`);
+    const sql = createLavoroSocialeSql();
+    expect(sql).toContain(`'${LAVORO_SOCIALE_SLUG}'`);
     expect(sql).toContain("'DRAFT'");
   });
 });
