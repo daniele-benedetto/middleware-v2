@@ -238,6 +238,11 @@ describe("inchiesta sul lavoro sociale a Modena", () => {
     ]);
   });
 
+  it("says that leaving a contact links the answers to the person", () => {
+    const contact = fields.find((field) => field.id === fieldId("interessi"));
+    expect(contact?.description).toContain("sapremo che le risposte sono tue");
+  });
+
   it("offers to decline an answer only on pay and gender", () => {
     const keys = ["compenso", "assegno", "ritardi", "genere"];
     const declining = fields

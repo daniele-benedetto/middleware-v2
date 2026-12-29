@@ -757,7 +757,11 @@ function closingSection(): Step {
           ["incontro", "Vorrei conoscere altre persone che fanno questo lavoro"],
           ["niente", "Per ora no"],
         ],
-        { description: MANY_ANSWERS, exclusive: ["niente"], ordered: true },
+        {
+          description: `${MANY_ANSWERS} Se ci lasci un contatto sapremo che le risposte sono tue, ma restano tra noi.`,
+          exclusive: ["niente"],
+          ordered: true,
+        },
       ),
       scale(
         "canale",
