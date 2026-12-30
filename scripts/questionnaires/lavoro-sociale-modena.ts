@@ -61,12 +61,9 @@ const zones: readonly OptionEntry[] = [
     "San Faustino – Saliceta San Giuliano – Villaggio Giardino – Villaggio Artigiano",
   ],
   ["madonnina", "San Cataldo – Madonnina – Modena Ovest"],
-  ["albareto", "Frazioni a nord: Albareto, Ganaceto, Lesignana, Villanova, San Pancrazio"],
-  [
-    "baggiovara",
-    "Frazioni a ovest e sud-ovest: Cittanova, Marzaglia, Cognento, Baggiovara, Tre Olmi",
-  ],
-  ["san-damaso", "Frazioni a sud: San Damaso, San Donnino, Portile, Paganine, Collegara"],
+  ["albareto", "Albareto – Ganaceto – Lesignana – Villanova – San Pancrazio"],
+  ["baggiovara", "Cittanova – Marzaglia – Cognento – Baggiovara – Tre Olmi"],
+  ["san-damaso", "San Damaso – San Donnino – Portile – Paganine – Collegara"],
 ];
 
 const decisionAreas: readonly OptionEntry[] = [
