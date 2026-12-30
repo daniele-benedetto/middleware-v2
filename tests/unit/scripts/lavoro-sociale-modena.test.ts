@@ -238,6 +238,20 @@ describe("questionario sul lavoro sociale a Modena", () => {
     ]);
   });
 
+  it("requires the education level right after the age from everyone", () => {
+    const aboutYou = definition.steps.find((step) => step.title === "Su di te");
+    const ids = aboutYou?.fields.map((field) => field.id) ?? [];
+    expect(ids.indexOf(fieldId("titolo-di-studio"))).toBe(ids.indexOf(fieldId("eta")) + 1);
+    expect(aboutYou?.fields.filter((field) => field.required).map((field) => field.id)).toEqual([
+      fieldId("titolo-di-studio"),
+    ]);
+    for (const preset of [working, past]) {
+      const answers = fillRequired(definition, preset);
+      delete answers[fieldId("titolo-di-studio")];
+      expect(answersSchema.safeParse(answers).success).toBe(false);
+    }
+  });
+
   it("says that leaving a contact links the answers to the person", () => {
     const contact = fields.find((field) => field.id === fieldId("interessi"));
     expect(contact?.description).toContain("sapremo che le risposte sono tue");

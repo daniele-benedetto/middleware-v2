@@ -683,11 +683,23 @@ function motivesSection(): Step {
   };
 }
 
+function educationQuestion(): Field {
+  return choose("titolo-di-studio", "Qual è il tuo titolo di studio?", [
+    ["media", "Licenza elementare o media"],
+    ["qualifica", "Qualifica professionale"],
+    ["diploma", "Diploma di scuola superiore"],
+    ["triennale", "Laurea triennale"],
+    ["magistrale", "Laurea magistrale o a ciclo unico"],
+    ["post-laurea", "Master, specializzazione o dottorato"],
+  ]);
+}
+
 function aboutYouSection(): Step {
   return {
     id: stepId("su-di-te"),
     title: "Su di te",
-    description: "Queste domande sono facoltative. Ci aiutano a capire chi ha risposto.",
+    description:
+      "Tranne il titolo di studio, queste domande sono facoltative. Ci aiutano a capire chi ha risposto.",
     fields: [
       pick(
         "altre-attivita",
@@ -729,7 +741,9 @@ function aboutYouSection(): Step {
         ["non-binario", "Non binario"],
         NO_ANSWER,
       ]),
-    ].map(optional),
+    ]
+      .map(optional)
+      .toSpliced(5, 0, educationQuestion()),
   };
 }
 
