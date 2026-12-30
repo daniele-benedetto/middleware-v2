@@ -600,7 +600,10 @@ function peopleSection(): Step {
         ["mai-nessuno", "Non conosco nessuno"],
       ]),
       scale("contatto-utenti", "Lavori a contatto con gli utenti?", YES_NO),
-      openQuestion("utenti", "Potresti dirci con quali utenti lavori?", 400, withUsers),
+      text("utenti", "Con che tipo di utenza lavori?", 400, {
+        description: "Per esempio: minori, anziani, persone con disabilità, persone migranti.",
+        visibleWhen: withUsers,
+      }),
       scale(
         "richieste-utenti",
         "Gli utenti ti fanno richieste che vanno oltre il servizio previsto?",
@@ -900,7 +903,7 @@ const pastFields: Record<string, PastField> = {
     },
   },
   "contatto-utenti": { label: "Lavoravi a contatto con gli utenti?" },
-  utenti: { label: "Potresti dirci con quali utenti lavoravi?" },
+  utenti: { label: "Con che tipo di utenza lavoravi?" },
   "richieste-utenti": {
     label: "Gli utenti ti facevano richieste che andavano oltre il servizio previsto?",
   },
