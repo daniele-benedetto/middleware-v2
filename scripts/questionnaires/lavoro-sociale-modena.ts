@@ -52,17 +52,21 @@ const inThePast = isOneOf("attivita", "passato");
 const everWorked = isOneOf("attivita", "adesso", "passato");
 
 const zones: readonly OptionEntry[] = [
-  ["sacca", "Sacca"],
-  ["crocetta", "Crocetta"],
-  ["santanna", "Sant’Anna, Torrazzi e Modena Nord"],
-  ["san-lazzaro", "San Lazzaro e Modena Est"],
-  ["centro", "Centro storico e San Cataldo"],
-  ["buon-pastore", "Buon Pastore e Sant’Agnese"],
-  ["san-damaso", "San Damaso e San Donnino"],
-  ["san-faustino", "San Faustino, Villaggio Giardino e Saliceta San Giuliano"],
-  ["madonnina", "Madonnina e Modena Ovest"],
-  ["baggiovara", "Baggiovara, Cognento e Cittanova"],
-  ["albareto", "Albareto e frazioni a nord"],
+  ["centro", "Centro storico"],
+  ["crocetta", "Crocetta – Sacca – Sant’Anna – Torrazzi – Modena Nord"],
+  ["san-lazzaro", "San Lazzaro – Modena Est"],
+  ["buon-pastore", "Buon Pastore – Sant’Agnese – Morane – Vaciglio"],
+  [
+    "san-faustino",
+    "San Faustino – Saliceta San Giuliano – Villaggio Giardino – Villaggio Artigiano",
+  ],
+  ["madonnina", "San Cataldo – Madonnina – Modena Ovest"],
+  ["albareto", "Frazioni a nord: Albareto, Ganaceto, Lesignana, Villanova, San Pancrazio"],
+  [
+    "baggiovara",
+    "Frazioni a ovest e sud-ovest: Cittanova, Marzaglia, Cognento, Baggiovara, Tre Olmi",
+  ],
+  ["san-damaso", "Frazioni a sud: San Damaso, San Donnino, Portile, Paganine, Collegara"],
 ];
 
 const decisionAreas: readonly OptionEntry[] = [

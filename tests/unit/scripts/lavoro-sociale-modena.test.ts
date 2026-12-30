@@ -252,6 +252,22 @@ describe("questionario sul lavoro sociale a Modena", () => {
     }
   });
 
+  it("offers the same nine zones for work and home, each place in one zone only", () => {
+    const labels = (key: string) => {
+      const field = fields.find((candidate) => candidate.id === fieldId(key));
+      return field && "options" in field ? field.options.map((option) => option.label) : [];
+    };
+    const home = labels("quartiere");
+    const work = labels("zona-attivita");
+    expect(home.slice(0, 9)).toEqual(work.slice(0, 9));
+    expect(home.slice(9)).toEqual(["Fuori Modena"]);
+    expect(work.slice(9)).toEqual(["In tutta la città"]);
+    for (const place of ["Albareto", "San Cataldo", "Sacca", "San Damaso", "Portile"]) {
+      expect(home.filter((label) => label.includes(place))).toHaveLength(1);
+    }
+    expect(home.find((label) => label.includes("San Cataldo"))).toContain("Modena Ovest");
+  });
+
   it("says that leaving a contact links the answers to the person", () => {
     const contact = fields.find((field) => field.id === fieldId("interessi"));
     expect(contact?.description).toContain("sapremo che le risposte sono tue");
