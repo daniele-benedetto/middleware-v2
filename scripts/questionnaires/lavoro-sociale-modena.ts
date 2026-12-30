@@ -187,17 +187,12 @@ function startSection(): Step {
         description: "Per esempio, il servizio è di un ente pubblico ma lo gestisce un altro ente.",
         visibleWhen: isNoneOf("organizzazione", "pubblico", "informale", "per-conto-mio"),
       }),
-      multiple(
-        "zona-attivita",
-        "In quale zona lavori?",
-        [...zones, ["tutta-la-citta", "In tutta la città"]],
-        {
-          description: MANY_ANSWERS,
-          exclusive: ["tutta-la-citta"],
-          ordered: true,
-          visibleWhen: everWorked,
-        },
-      ),
+      multiple("zona-attivita", "In quale zona lavori?", zones, {
+        description: MANY_ANSWERS,
+        other: "Altro",
+        ordered: true,
+        visibleWhen: everWorked,
+      }),
     ],
   };
 }

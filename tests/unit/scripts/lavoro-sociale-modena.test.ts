@@ -261,7 +261,10 @@ describe("questionario sul lavoro sociale a Modena", () => {
     const work = labels("zona-attivita");
     expect(home.slice(0, 9)).toEqual(work.slice(0, 9));
     expect(home.slice(9)).toEqual(["Fuori Modena"]);
-    expect(work.slice(9)).toEqual(["In tutta la città"]);
+    expect(work).toHaveLength(9);
+    expect(fields.find((field) => field.id === fieldId("zona-attivita"))).toMatchObject({
+      allowOther: true,
+    });
     for (const place of ["Albareto", "San Cataldo", "Sacca", "San Damaso", "Portile"]) {
       expect(home.filter((label) => label.includes(place))).toHaveLength(1);
     }
